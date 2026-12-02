@@ -10,6 +10,7 @@ import {
 } from './guards/role.guard';
 import { COURSE_ACCESS } from './config/admin-menu';
 import { FEATURE, MENU } from './services/auth';
+import type { SettingsMenu } from './profile/settings/settings-menu/settings-menu';
 
 export const routes: Routes = [
   {
@@ -101,16 +102,15 @@ export const routes: Routes = [
     children: [
 
       // Landing page is now the dashboard home
-        { path: '', redirectTo: 'super-admin-dashboard-home', pathMatch: 'full' },
-        {
-          path: 'super-admin-dashboard-home',
-          loadComponent: () =>
-            import('./dashboard/super-admin-dashboard-home/super-admin-dashboard-home').then(
-              (m) => m.SuperAdminDashboardHome,
-            ),
-          title: 'Dashboard',
-        },
-
+      { path: '', redirectTo: 'super-admin-dashboard-home', pathMatch: 'full' },
+      {
+        path: 'super-admin-dashboard-home',
+        loadComponent: () =>
+          import('./dashboard/super-admin-dashboard-home/super-admin-dashboard-home').then(
+            (m) => m.SuperAdminDashboardHome,
+          ),
+        title: 'Dashboard',
+      },
 
       { path: '', redirectTo: 'package', pathMatch: 'full' },
       // Admins: company admin list + status control (More Action)
@@ -213,14 +213,14 @@ export const routes: Routes = [
       },
 
       {
-  path: 'certificate-template',
-  canActivate: [menuGuard(MENU.CERTIFICATE)],
-  loadComponent: () =>
-    import('./certificate-module/certificate-designer/certificate-designer').then(
-      (m) => m.CertificateDesigner,
-    ),
-  title: 'Certificate Template',
-},
+        path: 'certificate-template',
+        canActivate: [menuGuard(MENU.CERTIFICATE)],
+        loadComponent: () =>
+          import('./certificate-module/certificate-designer/certificate-designer').then(
+            (m) => m.CertificateDesigner,
+          ),
+        title: 'Certificate Template',
+      },
       // Subscription & Billing (company admin buys a package) + its payment step
       {
         path: 'subscription',
@@ -274,14 +274,14 @@ export const routes: Routes = [
       },
 
       {
-  path: 'courses/:courseId/enrollments',
-  canActivate: [featureGuard([FEATURE.ENROLLED_LIST, 'read'])],
-  loadComponent: () =>
-    import('./course-module/enrolled-course-list/enrolled-course-list').then((m) => m.EnrolledCourseList),
-  title: 'Enrolled Course List',
-},
+        path: 'courses/:courseId/enrollments',
+        canActivate: [featureGuard([FEATURE.ENROLLED_LIST, 'read'])],
+        loadComponent: () =>
+          import('./course-module/enrolled-course-list/enrolled-course-list').then((m) => m.EnrolledCourseList),
+        title: 'Enrolled Course List',
+      },
 
-{
+      {
         path: 'courses/:courseId/organize',
         canActivate: [featureGuard([FEATURE.COURSE_ORGANIZE, 'update'])],
         loadComponent: () =>
@@ -318,16 +318,16 @@ export const routes: Routes = [
       },
 
       {
-  path: 'courses/:courseId/sections/:sectionId/question-banks/:bankId',
-  canActivate: [featureGuard([FEATURE.COURSE_ORGANIZE, 'update'])],
-  loadComponent: () =>
-    import('./course-module/question-bank/question-bank').then(
-      (m) => m.QuestionBankComponent,
-    ),
-  title: 'Create Question Bank',
-},
+        path: 'courses/:courseId/sections/:sectionId/question-banks/:bankId',
+        canActivate: [featureGuard([FEATURE.COURSE_ORGANIZE, 'update'])],
+        loadComponent: () =>
+          import('./course-module/question-bank/question-bank').then(
+            (m) => m.QuestionBankComponent,
+          ),
+        title: 'Create Question Bank',
+      },
 
-{
+      {
         path: 'courses/:courseId/preview',
         canActivate: [featureGuard(...COURSE_ACCESS)],
         loadComponent: () =>
@@ -338,54 +338,56 @@ export const routes: Routes = [
       },
 
       {
-  path: 'courses/:courseId/sections/:sectionId/content',
-  canActivate: [featureGuard(...COURSE_ACCESS)],
-  loadComponent: () =>
-    import('./course-module/course-content-viewer/course-content-viewer').then(
-      (m) => m.CourseContentViewer,
-    ),
-  title: 'Course Content',
-},
+        path: 'courses/:courseId/sections/:sectionId/content',
+        canActivate: [featureGuard(...COURSE_ACCESS)],
+        loadComponent: () =>
+          import('./course-module/course-content-viewer/course-content-viewer').then(
+            (m) => m.CourseContentViewer,
+          ),
+        title: 'Course Content',
+      },
 
-// Learner profile -> My Certificate (the certificates earned by completing courses) - learners only
-{
-  path: 'my-certificate',
-  canActivate: [learnerHomeGuard],
-  loadComponent: () =>
-    import('./certificate-module/my-certificate/my-certificate').then((m) => m.MyCertificate),
-  title: 'My Certificate',
-},
+      // Learner profile -> My Certificate (the certificates earned by completing courses) - learners only
+      {
+        path: 'my-certificate',
+        canActivate: [learnerHomeGuard],
+        loadComponent: () =>
+          import('./certificate-module/my-certificate/my-certificate').then((m) => m.MyCertificate),
+        title: 'My Certificate',
+      },
 
-// Learner profile -> Purchase History (paid courses + invoice download) - learners only
-{
-  path: 'purchase-history',
-  canActivate: [learnerHomeGuard],
-  loadComponent: () =>
-    import('./profile/purchase-history/purchase-history').then((m) => m.PurchaseHistory),
-  title: 'Purchase History',
-},
+      // Learner profile -> Purchase History (paid courses + invoice download) - learners only
+      {
+        path: 'purchase-history',
+        canActivate: [learnerHomeGuard],
+        loadComponent: () =>
+          import('./profile/purchase-history/purchase-history').then((m) => m.PurchaseHistory),
+        title: 'Purchase History',
+      },
 
-{
-  path: 'edit-profile',
-  loadComponent: () =>
-    import('./profile/edit-profile/edit-profile').then((m) => m.EditProfile),
-  title: 'Edit Profile',
-},
+      {
+        path: 'edit-profile',
+        loadComponent: () =>
+          import('./profile/edit-profile/edit-profile').then((m) => m.EditProfile),
+        title: 'Edit Profile',
+      },
 
-// NEW - Change Password (opens as a modal dialog on top of the dashboard)
-{
-  path: 'change-password',
-  loadComponent: () =>
-    import('./profile/change-password/change-password').then((m) => m.ChangePassword),
-  title: 'Change Password',
-},
+      // NEW - Change Password (opens as a modal dialog on top of the dashboard)
+      {
+        path: 'change-password',
+        loadComponent: () =>
+          import('./profile/change-password/change-password').then((m) => m.ChangePassword),
+        title: 'Change Password',
+      },
 
-{
-  path: 'settings',
-  loadComponent: () =>
-    import('./profile/settings/settings-menu/settings-menu').then((m) => m.SettingsMenu),
-  title: 'Settings',
-},
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./profile/settings/settings-menu/settings-menu').then((m) => m.SettingsMenu),
+        // warns about unsaved Invoice Setup changes before leaving the page
+        canDeactivate: [(page: SettingsMenu) => page.canLeave()],
+        title: 'Settings',
+      },
 
     ],
   },

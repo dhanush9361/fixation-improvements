@@ -103,6 +103,8 @@ export class InvoiceSetup {
 
   /** The last saved setup - Cancel returns to it. */
   private saved: InvoiceSetting = { ...DEFAULT_INVOICE_SETTING, texts: {} };
+  /** The screen as it looked right after the last load / save / cancel (empty until the first load). */
+  private cleanSnapshot = '';
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private modalTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -179,6 +181,51 @@ export class InvoiceSetup {
     return { rate, inclusive, subtotal: fmt(subtotal), tax: fmt(tax), total: fmt(total) };
   });
 
+  /** All label rows belong to Preview Invoice / Preview Credit Note (not to the message sample previews). */
+  readonly fullPreview = computed(() => this.modalMode() === 'invoice' || this.modalMode() === 'creditNote');
+
+  readonly itemRows = computed(() => {
+    if (!this.fullPreview()) return [];
+    return [
+      { label: this.label('Invoice Date'), value: new Date().toLocaleDateString('en-GB') },
+      { label: this.label('Unit Price'), value: '100.00' },
+      { label: this.label('Quantity'), value: '1' },
+      { label: this.label('Price'), value: '100.00' },
+      { label: this.label('Discount'), value: '0.00' },
+    ];
+  });
+
+  readonly taxRows = computed(() => {
+    const s = this.sample();
+    if (!this.fullPreview()) {
+      return [{ label: `${this.label(s.inclusive ? 'Tax Included' : 'Tax')} (${s.rate}%)`, value: s.tax }];
+    }
+    return [
+      { label: `${this.label('Tax')} (${s.rate}%)`, value: s.inclusive ? '0.00' : s.tax },
+      { label: this.label('Tax Included'), value: s.inclusive ? s.tax : '0.00' },
+      { label: this.label('Prices Include Tax'), value: s.inclusive ? 'Yes' : 'No' },
+    ];
+  });
+
+  readonly footerRows = computed(() => {
+    if (!this.fullPreview()) return [];
+    const rows = [
+      { label: this.label('Website'), value: 'www.example.com' },
+      { label: this.label('Email'), value: 'billing@example.com' },
+    ];
+    if (this.modalMode() !== 'creditNote') {
+      return [{ label: this.label('Paid'), value: this.sample().total }, ...rows];
+    }
+    const v = this.value();
+    return [
+      { label: this.label('Refund Reason'), value: 'Sample reason' },
+      { label: this.label('Refund Method'), value: 'Original payment method' },
+      { label: this.label('Invoice Reference'), value: `${v.invoicePrefix}${(v.nextInvoiceNumber || '1').padStart(5, '0')}` },
+      { label: this.label('Refunded Amount'), value: this.sample().total },
+      ...rows,
+    ];
+  });
+
   /** If a message is empty, nothing is shown for it in the preview. */
   readonly showThankYou = computed(
     () => !!this.value().thankYouMessage.trim() && this.modalMode() !== 'tax',
@@ -230,6 +277,8 @@ export class InvoiceSetup {
       return;
     }
     this.saving.set(true);
+    this.logoError.set('');
+    const newLogo = this.form.controls.showLogo.value && this.logoUrl() !== this.saved.logo;
     this.api
       .save(this.toSetting())
       .pipe(
@@ -241,13 +290,21 @@ export class InvoiceSetup {
           this.apply(setting);
           this.showToast('Invoice settings saved');
         },
-        error: (err) => this.showToast(toMessage(err, 'Could not save the invoice setup. Please try again.')),
+        error: (err) => {
+          if (newLogo) this.logoError.set('Logo upload failed. Click Save to try again.');
+          this.showToast(toMessage(err, 'Could not save the invoice setup. Please try again.'));
+        },
       });
   }
 
   cancel(): void {
     this.apply(this.saved);
     this.showToast('Changes discarded');
+  }
+
+  /** true when something differs from the saved setup (used for the "unsaved changes" warning). */
+  hasUnsavedChanges(): boolean {
+    return !!this.cleanSnapshot && JSON.stringify(this.toSetting()) !== this.cleanSnapshot;
   }
 
   // ---------- tabs / accordion / switches ----------
@@ -275,12 +332,16 @@ export class InvoiceSetup {
   }
 
   // ---------- inputs ----------
-  /** Keeps only the digits (max 10) in a "next number" field. */
+  /** A "next number" field takes whole numbers only (max 10 digits); anything else is rejected, not converted. */
   onDigits(name: NumberField, ev: Event): void {
     const el = ev.target as HTMLInputElement;
-    const digits = el.value.replace(/\D/g, '').slice(0, MAX_NUMBER_DIGITS);
-    el.value = digits;
-    this.form.controls[name].setValue(digits);
+    const control = this.form.controls[name];
+    if (!/^\d*$/.test(el.value) || el.value.length > MAX_NUMBER_DIGITS) {
+      el.value = control.value; // keep the last valid number
+      this.showToast('Only whole numbers (up to 10 digits) are allowed.');
+      return;
+    }
+    control.setValue(el.value);
   }
 
   /** Removes characters a prefix / VAT number may not contain. */
@@ -304,15 +365,17 @@ export class InvoiceSetup {
     this.form.controls.taxRate.setValue(clean);
   }
 
-  /** The label shown in the preview: the admin's own text, or the default label. */
-  text(key: string): string {
-    const custom = (this.value().texts[key] ?? '').trim();
-    if (custom) return custom;
+  /**
+   * The label shown in the preview: the admin's own text, or the default label.
+   * The field is found by its default label, so it always matches the "Edit Text" row.
+   */
+  label(defaultLabel: string): string {
+    const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
     for (const group of this.textGroups) {
-      const item = group.items.find((i) => i.key === key);
-      if (item) return item.label;
+      const item = group.items.find((i) => plain(i.label) === plain(defaultLabel));
+      if (item) return (this.value().texts[item.key] ?? '').trim() || item.label;
     }
-    return '';
+    return defaultLabel;
   }
 
   // ---------- logo upload (JPG / JPEG / PNG, max 2 MB) ----------
@@ -351,13 +414,38 @@ export class InvoiceSetup {
     this.previewMenuOpen.update((open) => !open);
   }
 
+  /** Arrow keys move between the Preview options (Enter / Space select them as normal buttons). */
+  onPreviewMenuKeydown(ev: KeyboardEvent): void {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    ev.preventDefault();
+    const root = ev.currentTarget as HTMLElement;
+    const step = ev.key === 'ArrowDown' ? 1 : -1;
+    const wasOpen = this.previewMenuOpen();
+    this.previewMenuOpen.set(true);
+    this.later(
+      () => {
+        const items = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-preview-item]'));
+        const current = items.indexOf(document.activeElement as HTMLButtonElement);
+        const start = step === 1 ? 0 : items.length - 1;
+        const nextIndex = current === -1 ? start : (current + step + items.length) % items.length;
+        items[nextIndex]?.focus();
+      },
+      wasOpen ? 0 : 50,
+    );
+  }
+
   onEscape(): void {
     if (this.modalOpen()) this.closeModal();
     this.previewMenuOpen.set(false);
   }
 
   openModal(mode: ModalMode): void {
-    this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    clearTimeout(this.modalTimer); // a pending close must not shut the new preview
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // the menu options get hidden, so focus goes back to the Preview button afterwards
+    this.opener = active?.hasAttribute('data-preview-item')
+      ? (active.closest('[data-preview-root]')?.querySelector('button') ?? active)
+      : active;
     this.previewMenuOpen.set(false);
     this.modalMode.set(mode);
     this.modalOpen.set(true);
@@ -407,6 +495,7 @@ export class InvoiceSetup {
     this.logoUrl.set(setting.logo);
     this.logoName.set(setting.logoName ?? '');
     this.logoError.set('');
+    this.cleanSnapshot = JSON.stringify(this.toSetting());
   }
 
   private toSetting(): InvoiceSetting {
