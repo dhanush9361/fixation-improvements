@@ -8,6 +8,8 @@ import {
   CourseStatus,
 } from '../../services/learner-dashboard.service';
 
+type StatusKey = 'completed' | 'inProgress' | 'notStarted';
+
 interface TrainingAxis {
   unit: 'Hrs' | 'min';
   /** Labels from top to bottom. 7 labels = the 7 grid lines of the chart. */
@@ -74,18 +76,23 @@ interface TrainingChart {
     @keyframes shimmer  { from { background-position: 100% 0; } to { background-position: 0% 0; } }
     @keyframes barIn    { from { clip-path: inset(50% 0 50% 0); } to { clip-path: inset(0 0 0 0); } }
     @keyframes drawX    { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
-    @keyframes donutIn  { from { opacity: 0; transform: rotate(-120deg) scale(.7); } to { opacity: 1; transform: none; } }
     @keyframes dotPulse { 0% { box-shadow: 0 0 0 0 rgba(92, 115, 232, .55); } 70%, 100% { box-shadow: 0 0 0 11px rgba(92, 115, 232, 0); } }
     @keyframes stemGrow { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
     @keyframes slideIn  { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+    @keyframes bubbleIn { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
 
     .stat-bar        { animation: barIn .7s cubic-bezier(.22, 1, .36, 1) backwards; }
     .grid-draw       { transform-origin: left; animation: drawX .9s cubic-bezier(.22, 1, .36, 1) backwards; }
     .legend-in       { animation: slideIn .6s cubic-bezier(.22, 1, .36, 1) backwards; }
-    .donut-in        { animation: donutIn 1s cubic-bezier(.22, 1, .36, 1) .5s backwards; }
-    .center-pop      { animation: popIn .6s cubic-bezier(.34, 1.56, .64, 1) 1.1s backwards; }
     .dot-pulse       { animation: popIn .55s cubic-bezier(.34, 1.56, .64, 1) backwards, dotPulse 2.4s ease-out 1.4s infinite; }
+    .legend-count    { animation: slideIn .25s cubic-bezier(.22, 1, .36, 1) backwards; }
     .stem-grow       { animation: stemGrow .6s ease-out .9s backwards; }
+
+    /* course status bubbles (same look as the admin dashboard) */
+    .bubble          { animation: bubbleIn .9s cubic-bezier(.2, .7, .25, 1) backwards; transition: filter .2s ease, opacity .2s ease; }
+    .bubble:hover    { filter: brightness(1.08) drop-shadow(0 6px 10px rgba(0, 0, 0, .18)); }
+    .bubble-empty    { opacity: .2; }
+
     .welcome-shimmer {
       background: linear-gradient(100deg, #62bdca 0%, #62bdca 38%, #bdeff5 50%, #62bdca 62%, #62bdca 100%);
       background-size: 300% 100%;
@@ -117,14 +124,14 @@ export class LearnerDashboardHome implements OnInit, AfterViewInit, OnDestroy {
 
   isVisible = signal(false);
 
-  /** 0 -> 1 intro animation (count-up numbers + doughnut sweep). */
+  /** 0 -> 1 intro animation (count-up numbers inside the stat cards and bubbles). */
   progress = signal(0);
   private rafId = 0;
   private fitRaf = 0;
   private resizeObserver?: ResizeObserver;
 
-  /** Set to false if the blue centre circle of the doughnut should stay empty (exactly like the Figma). */
-  readonly showDonutTotal = true;
+  /** Status the pointer / keyboard focus is on (bubble or legend); the others fade. */
+  hoveredStatus = signal<StatusKey | null>(null);
 
   /** Training Analytics shows this many courses per page (‹ › buttons). */
   readonly trainingPageSize = 5;
@@ -259,7 +266,7 @@ export class LearnerDashboardHome implements OnInit, AfterViewInit, OnDestroy {
     return document.documentElement;
   }
 
-    loadDashboard(): void {
+  loadDashboard(): void {
     if (this.loading()) return; // ignore repeated Retry clicks while a request is running
 
     this.loading.set(true);
@@ -306,7 +313,8 @@ export class LearnerDashboardHome implements OnInit, AfterViewInit, OnDestroy {
     }
     return 'Unable to load dashboard data. Please click Retry.';
   }
-  /** Eased 0 -> 1 tween that drives the number count-up and the doughnut sweep. */
+
+  /** Eased 0 -> 1 tween that drives the number count-up (stat cards and bubbles). */
   private startProgress(): void {
     cancelAnimationFrame(this.rafId);
 
@@ -358,7 +366,7 @@ export class LearnerDashboardHome implements OnInit, AfterViewInit, OnDestroy {
     ];
   });
 
-  // ---------------------------------------------------------------- course status (doughnut)
+  // ---------------------------------------------------------------- course status (bubbles)
 
   get courseStatus(): CourseStatus | null {
     return this.dashboard()?.courseStatus ?? null;
@@ -378,11 +386,6 @@ export class LearnerDashboardHome implements OnInit, AfterViewInit, OnDestroy {
     return this.totalCourses > 0;
   }
 
-  /** The blue "Not Started" circle is drawn only when at least one course is not started. */
-  get hasNotStarted(): boolean {
-    return (this.courseStatus?.notStarted ?? 0) > 0;
-  }
-
   get hasQuizScores(): boolean {
     return (this.dashboard()?.quizScores.length ?? 0) > 0;
   }
@@ -391,62 +394,27 @@ export class LearnerDashboardHome implements OnInit, AfterViewInit, OnDestroy {
     return (this.dashboard()?.trainingTime.length ?? 0) > 0;
   }
 
-  get completedPercentage(): number {
-    if (!this.totalCourses || !this.courseStatus) return 0;
-
-    return (this.courseStatus.completed / this.totalCourses) * 100;
-  }
-
-  get inProgressPercentage(): number {
-    if (!this.totalCourses || !this.courseStatus) return 0;
-
-    return (this.courseStatus.inProgress / this.totalCourses) * 100;
-  }
-
-  get notStartedPercentage(): number {
-    if (!this.totalCourses || !this.courseStatus) return 0;
-
-    return (this.courseStatus.notStarted / this.totalCourses) * 100;
-  }
-
-  /** The ring is "drawn" clockwise while progress goes 0 -> 1. */
-  get doughnutGradient(): string {
-    if (!this.hasCourseStatus || !this.courseStatus) {
-      return 'conic-gradient(#e5e7eb 0deg 360deg)';
-    }
-
-    const p = this.progress();
-
-    // Only statuses that really have courses become part of the ring.
-    const parts = [
-      { color: '#60bdca', deg: this.completedPercentage * 3.6 },
-      { color: '#a064f5', deg: this.inProgressPercentage * 3.6 },
-      { color: '#5c73e8', deg: this.notStartedPercentage * 3.6 },
-    ].filter(part => part.deg > 0);
-
-    let from = 0;
-    const stops = parts.map(part => {
-      const to = from + part.deg * p;
-      const stop = `${part.color} ${from}deg ${to}deg`;
-      from = to;
-      return stop;
-    });
-    stops.push(`#eef0f3 ${from}deg 360deg`);
-
-    return `conic-gradient(${stops.join(', ')})`;
-  }
-
-  readonly legend = computed(() => {
+  /** All three statuses for the bubble legend (zero counts are kept, like the admin legend). */
+  readonly statusItems = computed(() => {
     const s = this.dashboard()?.courseStatus;
-    if (!s) return [];
-
-    // Legend only lists statuses that have data.
     return [
-      { name: 'Completed', color: '#60bdca', value: s.completed, title: `Completed: ${s.completed}` },
-      { name: 'In-Progress', color: '#a064f5', value: s.inProgress, title: `In-Progress: ${s.inProgress}` },
-      { name: 'Not Started', color: '#5c73e8', value: s.notStarted, title: `Not Started: ${s.notStarted}` },
-    ].filter(item => item.value > 0);
+      { key: 'completed' as const, name: 'Completed', color: '#60bdca', value: s?.completed ?? 0 },
+      { key: 'inProgress' as const, name: 'In-Progress', color: '#a064f5', value: s?.inProgress ?? 0 },
+      { key: 'notStarted' as const, name: 'Not Started', color: '#5c73e8', value: s?.notStarted ?? 0 },
+    ];
   });
+
+  /** Number written inside a bubble (counts up with the intro animation). */
+  bubbleText(key: StatusKey): string {
+    const status = this.courseStatus;
+    if (!status) return '—';
+    return String(Math.round(status[key] * this.progress()));
+  }
+
+  /** Share of a status in whole percent, e.g. "20%". */
+  statusShare(count: number): string {
+    return this.totalCourses ? `${Math.round((count / this.totalCourses) * 100)}%` : '0%';
+  }
 
   // ---------------------------------------------------------------- training analytics (study time)
 

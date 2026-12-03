@@ -4,8 +4,11 @@ import { Observable, map } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
-/** Query value of GET /api/dashboard/admin?period=... */
-export type DashboardPeriod = 'WEEK' | 'MONTH' | 'YEAR';
+/** Inclusive yyyy-MM-dd range sent as GET /api/dashboard/admin?from=...&to=... */
+export interface DashboardRange {
+  from: string;
+  to: string;
+}
 
 /** One chart series: labels[i] <-> values[i]; total = sum of values. */
 export interface DashboardSeries {
@@ -22,7 +25,11 @@ export interface UserDistribution {
 
 /** Shape of AdminDashboardDto.Response on the backend. */
 export interface AdminDashboardData {
-  period: DashboardPeriod;
+  period: string;
+  from?: string | null;
+  to?: string | null;
+  /** What one chart point stands for: one day, one week or one month. */
+  granularity?: 'DAY' | 'WEEK' | 'MONTH' | null;
   logins: DashboardSeries;
   newSignups: DashboardSeries;
   revenue: DashboardSeries;
@@ -56,9 +63,9 @@ export class AdminDashboardService {
   private readonly url = `${environment.apiBaseUrl}/api/dashboard/admin`;
 
   /** Numbers of the caller's own organization (the backend scopes by the logged-in user). */
-  getAdminDashboard(period: DashboardPeriod): Observable<AdminDashboardData> {
+  getAdminDashboard(range: DashboardRange): Observable<AdminDashboardData> {
     return this.http
-      .get<ApiResponse<AdminDashboardData>>(this.url, { params: new HttpParams().set('period', period) })
+      .get<ApiResponse<AdminDashboardData>>(this.url, { params: new HttpParams().set('from', range.from).set('to', range.to) })
       .pipe(
         map((res) => {
           // A failed or empty response must show the error state, not zeros.

@@ -3,29 +3,6 @@
  * SVG animations stay here (Angular scopes @keyframes per component).
  */
 
-.admin-dashboard-date-options {
-  max-height: 256px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-behavior: smooth;
-  scrollbar-color: #b8b8b8 transparent;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
-
-.admin-dashboard-date-options::-webkit-scrollbar {
-  width: 6px;
-}
-
-.admin-dashboard-date-options::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background-color: #b8b8b8;
-}
-
-.admin-dashboard-date-options::-webkit-scrollbar-track {
-  background: transparent;
-}
-
 .chart-area {
   transform-box: fill-box;
   transform-origin: center bottom;
@@ -42,6 +19,58 @@
   transform-box: fill-box;
   transform-origin: center;
   animation: bubble-enter 900ms cubic-bezier(0.22, 0.72, 0.25, 1) both;
+}
+
+.donut-hit {
+  cursor: pointer;
+  outline: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 220ms cubic-bezier(0.22, 0.72, 0.25, 1),
+    opacity 220ms ease;
+}
+
+.donut-hit.donut-active,
+.donut-hit:focus-visible {
+  transform: scale(1.05);
+}
+
+.donut-hit.donut-dim {
+  opacity: 0.45;
+}
+
+.donut-hit:focus-visible .donut-segment {
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.45));
+}
+
+.donut-label {
+  font-variant-numeric: tabular-nums;
+  animation: label-in 600ms ease both;
+  animation-delay: calc(var(--d, 0ms) + 450ms);
+}
+
+.chart-dot {
+  animation: dot-pop 160ms ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.chart-tip {
+  animation: tip-in 120ms ease-out both;
+}
+
+.range-panel {
+  transform-origin: top right;
+  animation: panel-in 160ms cubic-bezier(0.22, 0.72, 0.25, 1) both;
+}
+
+.bubble {
+  transition: filter 200ms ease;
+}
+
+.bubble:hover {
+  filter: brightness(1.08) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.18));
 }
 
 .bubble {
@@ -76,10 +105,54 @@
   }
 }
 
+@keyframes label-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dot-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chart-area,
   .chart-line,
   .donut-segment,
+  .donut-label,
+  .chart-dot,
+  .chart-tip,
+  .range-panel,
   .bubble {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

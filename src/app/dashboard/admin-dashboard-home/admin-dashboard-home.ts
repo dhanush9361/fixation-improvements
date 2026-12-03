@@ -1,77 +1,40 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Observable, catchError, concat, of, switchMap, timer } from 'rxjs';
+import { Observable, catchError, concat, map, of, switchMap, timer } from 'rxjs';
 
 import {
   AdminDashboardData,
   AdminDashboardService,
-  DashboardPeriod,
+  DashboardRange,
   DashboardSeries,
-  UserDistribution,
 } from '../../services/admin-dashboard.service';
 import { AuthService } from '../../services/auth';
+import { countUp } from './count-up';
 
 type SeriesKey = 'logins' | 'newSignups' | 'revenue';
 type RoleKey = 'admins' | 'instructors' | 'learners';
+type ChartKey = 'login' | 'revenue';
 
 /** Optional "+12%" growth badge shown next to the legend totals (add `change` to DashboardSeries in the service). */
 type SeriesWithChange = DashboardSeries & { change?: number | null };
-
-const PERIOD_OPTIONS = [
-  'Today',
-  'Yesterday',
-  'This Week',
-  'This Month',
-  'Last Week',
-  'Last 7 Days',
-  'Last 30 Days',
-  'Last 60 Days',
-  'Last 90 Days',
-  'Last 180 Days',
-  'Last Year',
-  'Custom Date Range',
-] as const;
-type PeriodLabel = (typeof PERIOD_OPTIONS)[number];
-
-interface DateRange {
-  from: string;
-  to: string;
-}
-
-interface DashboardRequest {
-  period: PeriodLabel;
-  range: DateRange | null;
-  apiPeriod: DashboardPeriod;
-  online: boolean;
-}
-
-interface DashboardSummary {
-  userDistribution: UserDistribution | null;
-  courseCompletionRate: number | null;
-  onlineUsers: number | null;
-  averageLearningTime: string | null;
-}
 
 type DashboardState =
   | { status: 'loading' }
   | { status: 'offline' }
   | { status: 'error'; message: string }
-  | { status: 'invalid-range'; message: string }
-  | {
-      status: 'loaded';
-      data: AdminDashboardData | null;
-      summary: DashboardSummary;
-      notice?: string;
-    };
+  | { status: 'loaded'; data: AdminDashboardData };
 
-const EMPTY_DATE_RANGE_MESSAGE = 'Select a valid start and end date.';
-const DATE_ORDER_ERROR_MESSAGE = 'The end date must not be earlier than the start date.';
-const SUMMARY_UNAVAILABLE_MESSAGE =
-  'Summary metrics are available only for the API-supported reporting periods.';
+/** Longest range the backend accepts. */
+const MAX_RANGE_DAYS = 366;
+/** The range shown when the page opens: today and the 29 days before it. */
+const DEFAULT_RANGE_DAYS = 30;
 
 /** How often the dashboard reloads itself (the backend counts a user online for 2 minutes after a heartbeat). */
 const REFRESH_MS = 30_000;
+
+/** Width of the viewBox of the two area charts (see PLOT_* below). */
+const VIEW_WIDTH = 600;
 
 // Plot area inside the 600 x 340 viewBox of the two area charts (labels sit at y = 330).
 const PLOT_LEFT = 55;
@@ -111,9 +74,39 @@ interface AxisLabel {
 
 interface DonutSegment {
   key: RoleKey;
+  label: string;
   color: string;
+  /** Text colour that keeps the count readable on this segment. */
+  textColor: string;
   path: string;
   delay: string;
+  count: number;
+  /** Centre of the ring segment - where the count is written. */
+  labelX: number;
+  labelY: number;
+  showLabel: boolean;
+}
+
+interface ChartTip {
+  index: number;
+  x: number;
+  /** Position inside the chart box, in percent (the SVG is drawn in a 600-wide viewBox). */
+  left: number;
+  /** Tooltip opens to the left of the pointer near the right edge. */
+  flip: boolean;
+  label: string;
+}
+
+interface LoginTip extends ChartTip {
+  login: number;
+  signup: number;
+  loginY: number;
+  signupY: number;
+}
+
+interface RevenueTip extends ChartTip {
+  revenue: number;
+  revenueY: number;
 }
 
 /** "Nice" axis: AXIS_STEPS equal steps (1 / 2 / 3 / 5 x 10^n) from 0 up to a value >= max. */
@@ -218,81 +211,6 @@ function isValidDateKey(value: string): boolean {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-function dateRangeForPeriod(period: PeriodLabel, from: string, to: string): DateRange | null {
-  const today = dateKey(new Date());
-  const previousDay = shiftDateKey(today, -1);
-  const [year, month, day] = today.split('-').map(Number);
-  const daysSinceMonday = (dateAtUtc(year, month - 1, day).getUTCDay() + 6) % 7;
-
-  switch (period) {
-    case 'Today':
-      return { from: today, to: today };
-    case 'Yesterday':
-      return { from: previousDay, to: previousDay };
-    case 'This Week':
-      return { from: shiftDateKey(today, -daysSinceMonday), to: today };
-    case 'This Month':
-      return { from: `${today.slice(0, 7)}-01`, to: today };
-    case 'Last Week': {
-      const thisWeekStart = shiftDateKey(today, -daysSinceMonday);
-      return { from: shiftDateKey(thisWeekStart, -7), to: shiftDateKey(thisWeekStart, -1) };
-    }
-    case 'Last 7 Days':
-      return { from: shiftDateKey(today, -6), to: today };
-    case 'Last 30 Days':
-      return { from: shiftDateKey(today, -29), to: today };
-    case 'Last 60 Days':
-      return { from: shiftDateKey(today, -59), to: today };
-    case 'Last 90 Days':
-      return { from: shiftDateKey(today, -89), to: today };
-    case 'Last 180 Days':
-      return { from: shiftDateKey(today, -179), to: today };
-    case 'Last Year': {
-      // Exactly one year ending today: starts the day after this date last year (no extra day).
-      const [nextYear, nextMonth, nextDay] = shiftDateKey(today, 1).split('-').map(Number);
-      return {
-        from: dateAtUtc(nextYear - 1, nextMonth - 1, nextDay).toISOString().slice(0, 10),
-        to: today,
-      };
-    }
-    case 'Custom Date Range':
-      return isValidDateKey(from) && isValidDateKey(to) && from <= to ? { from, to } : null;
-  }
-}
-
-function daysBetween(range: DateRange): number {
-  const [fromYear, fromMonth, fromDay] = range.from.split('-').map(Number);
-  const [toYear, toMonth, toDay] = range.to.split('-').map(Number);
-  const from = dateAtUtc(fromYear, fromMonth - 1, fromDay).getTime();
-  const to = dateAtUtc(toYear, toMonth - 1, toDay).getTime();
-  return Math.floor((to - from) / 86_400_000) + 1;
-}
-
-function apiPeriodForRange(range: DateRange): DashboardPeriod {
-  const days = daysBetween(range);
-  if (days <= 7) return 'WEEK';
-  if (days <= 30) return 'MONTH';
-  return 'YEAR';
-}
-
-const API_PERIODS: DashboardPeriod[] = ['WEEK', 'MONTH', 'YEAR'];
-
-/** API reports to try, in order. A bigger one is requested only if the smaller one doesn't cover the dates. */
-function apiPeriodsFor(period: PeriodLabel, range: DateRange): DashboardPeriod[] {
-  switch (period) {
-    case 'This Week':
-      return ['WEEK'];
-    case 'This Month':
-      return ['MONTH']; // also in the first 7 days of a month
-    case 'Last 30 Days':
-      return ['MONTH', 'YEAR'];
-    case 'Last Year':
-      return ['YEAR'];
-    default:
-      return API_PERIODS.slice(API_PERIODS.indexOf(apiPeriodForRange(range)));
-  }
-}
-
 function formatDateLabel(value: string, includeYear: boolean): string {
   const [year, month, day] = value.split('-').map(Number);
   return new Intl.DateTimeFormat('en', {
@@ -303,47 +221,43 @@ function formatDateLabel(value: string, includeYear: boolean): string {
   }).format(dateAtUtc(year, month - 1, day));
 }
 
-function filterDailySeries(series: DashboardSeries, range: DateRange): DashboardSeries | null {
-  if (series.labels.length !== series.values.length) return null;
-  if (daysBetween(range) > 366) return null;
-
-  // No records at all: every day of the selected range is 0.
-  if (series.labels.length === 0) {
-    return buildDailySeries(new Map(), range);
-  }
-
-  const countsByDate = new Map<string, number>();
-  for (let index = 0; index < series.labels.length; index += 1) {
-    const label = series.labels[index];
-    const value = series.values[index];
-    if (!isValidDateKey(label) || !Number.isFinite(value)) return null;
-    countsByDate.set(label, (countsByDate.get(label) ?? 0) + value);
-  }
-  const sourceDates = [...countsByDate.keys()].sort();
-  if (sourceDates.some((date, index) => index > 0 && shiftDateKey(sourceDates[index - 1], 1) !== date)) {
-    return null;
-  }
-
-  const dates = Array.from({ length: daysBetween(range) }, (_, index) =>
-    shiftDateKey(range.from, index),
-  );
-  if (!dates.every((date) => countsByDate.has(date))) return null;
-
-  return buildDailySeries(countsByDate, range);
+function daysBetween(range: DashboardRange): number {
+  const [fromYear, fromMonth, fromDay] = range.from.split('-').map(Number);
+  const [toYear, toMonth, toDay] = range.to.split('-').map(Number);
+  const from = dateAtUtc(fromYear, fromMonth - 1, fromDay).getTime();
+  const to = dateAtUtc(toYear, toMonth - 1, toDay).getTime();
+  return Math.floor((to - from) / 86_400_000) + 1;
 }
 
-function buildDailySeries(countsByDate: Map<string, number>, range: DateRange): DashboardSeries {
-  const dates = Array.from({ length: daysBetween(range) }, (_, index) =>
-    shiftDateKey(range.from, index),
-  );
-  const values = dates.map((date) => countsByDate.get(date) ?? 0);
-  const includeYear = range.from.slice(0, 4) !== range.to.slice(0, 4);
-  return {
-    labels: dates.map((date) => formatDateLabel(date, includeYear)),
-    values,
-    total: values.reduce((sum, value) => sum + value, 0),
-  };
+
+/** "2d 4h" / "5h 30m" / "45m" (the backend's format) -> minutes, null when it can't be read. */
+function parseDurationMinutes(text: string | null | undefined): number | null {
+  if (!text) return null;
+  let minutes = 0;
+  let matched = false;
+  for (const [, amount, unit] of text.matchAll(/(\d+)\s*([dhm])/gi)) {
+    matched = true;
+    const value = Number(amount);
+    minutes += unit.toLowerCase() === 'd' ? value * 1440 : unit.toLowerCase() === 'h' ? value * 60 : value;
+  }
+  return matched ? minutes : null;
 }
+
+/** Same wording as the backend: "2d 4h", "5h 30m", "45m". */
+function formatDuration(totalMinutes: number): string {
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+}
+
+const ROLE_COLORS: Record<RoleKey, { fill: string; text: string }> = {
+  admins: { fill: '#a96bfa', text: '#ffffff' },
+  instructors: { fill: '#ffcf5e', text: '#3d2f00' },
+  learners: { fill: '#7b8fe6', text: '#ffffff' },
+};
 
 @Component({
   selector: 'app-admin-dashboard-home',
@@ -353,7 +267,7 @@ function buildDailySeries(countsByDate: Map<string, number>, range: DateRange): 
   host: {
     '(window:offline)': 'onNetworkOffline()',
     '(window:online)': 'onNetworkOnline()',
-    '(document:click)': 'closePeriodControls()',
+    '(document:click)': 'closeRangePicker()',
   },
 })
 export class AdminDashboardHome {
@@ -363,61 +277,43 @@ export class AdminDashboardHome {
   // ---------- greeting ----------
   readonly userName = computed(() => this.auth.user()?.firstName?.trim() || this.auth.displayName());
 
-  // ---------- period filter ----------
-  readonly timePeriods = PERIOD_OPTIONS;
-  private readonly period = signal<PeriodLabel>('Last 7 Days');
-  readonly fromDate = signal('');
-  readonly toDate = signal('');
-  readonly draftFromDate = signal('');
-  readonly draftToDate = signal('');
-  readonly openPeriodDropdown = signal(false);
-  readonly periodDropdownUsed = signal(false);
-  readonly customDatePickerOpen = signal(false);
+  // ---------- custom date range (the only filter) ----------
+  /** Latest date that can be picked: there is no data in the future. */
+  readonly today = dateKey(new Date());
+  readonly fromDate = signal(shiftDateKey(this.today, -(DEFAULT_RANGE_DAYS - 1)));
+  readonly toDate = signal(this.today);
+  readonly draftFromDate = signal(this.fromDate());
+  readonly draftToDate = signal(this.toDate());
+  readonly rangePickerOpen = signal(false);
   private readonly online = signal(typeof navigator === 'undefined' || navigator.onLine);
   private readonly retryCount = signal(0);
 
-  /** Read by the template as a plain property: `[value]="selectedPeriod"`. */
-  get selectedPeriod(): PeriodLabel {
-    return this.period();
-  }
+  readonly selectedRangeLabel = computed(
+    () => `${formatDateLabel(this.fromDate(), true)} - ${formatDateLabel(this.toDate(), true)}`,
+  );
 
-  get selectedPeriodLabel(): string {
-    if (this.period() !== 'Custom Date Range') return 'Time Period';
-    const includeYear = this.fromDate().slice(0, 4) !== this.toDate().slice(0, 4);
-    return `${formatDateLabel(this.fromDate(), includeYear)} - ${formatDateLabel(this.toDate(), includeYear)}`;
-  }
-
-  get customDateRangeError(): string {
+  /** Why the dates in the picker can't be applied ('' when they can). */
+  readonly rangeError = computed(() => {
     const start = this.draftFromDate();
     const end = this.draftToDate();
-    if (start && end && start > end) return DATE_ORDER_ERROR_MESSAGE;
-    return '';
-  }
-
-  get canApplyCustomDateRange(): boolean {
-    const start = this.draftFromDate();
-    const end = this.draftToDate();
-    return isValidDateKey(start) && isValidDateKey(end) && start <= end;
-  }
-
-  togglePeriodDropdown(): void {
-    this.openPeriodDropdown.update((open) => !open);
-    this.periodDropdownUsed.set(true);
-    this.customDatePickerOpen.set(false);
-  }
-
-  selectPeriod(label: PeriodLabel): void {
-    this.openPeriodDropdown.set(false);
-    if (label === 'Custom Date Range') {
-      this.draftFromDate.set(this.fromDate());
-      this.draftToDate.set(this.toDate());
-      this.customDatePickerOpen.set(true);
-      return;
+    if (!start || !end) return '';
+    if (!isValidDateKey(start) || !isValidDateKey(end)) return 'Enter valid dates.';
+    if (start > end) return 'The end date must not be earlier than the start date.';
+    if (end > this.today) return 'The end date cannot be in the future.';
+    if (daysBetween({ from: start, to: end }) > MAX_RANGE_DAYS) {
+      return `Choose a range of at most ${MAX_RANGE_DAYS} days.`;
     }
-    this.customDatePickerOpen.set(false);
-    this.fromDate.set('');
-    this.toDate.set('');
-    this.period.set(label);
+    return '';
+  });
+
+  readonly canApplyRange = computed(
+    () => !!this.draftFromDate() && !!this.draftToDate() && !this.rangeError(),
+  );
+
+  toggleRangePicker(): void {
+    this.draftFromDate.set(this.fromDate());
+    this.draftToDate.set(this.toDate());
+    this.rangePickerOpen.update((open) => !open);
   }
 
   onFromDateChange(event: Event): void {
@@ -428,23 +324,20 @@ export class AdminDashboardHome {
     if (event.target instanceof HTMLInputElement) this.draftToDate.set(event.target.value);
   }
 
-  applyCustomDateRange(): void {
-    if (!this.canApplyCustomDateRange) return;
+  applyRange(): void {
+    if (!this.canApplyRange()) return;
     this.fromDate.set(this.draftFromDate());
     this.toDate.set(this.draftToDate());
-    this.period.set('Custom Date Range');
-    this.customDatePickerOpen.set(false);
+    this.rangePickerOpen.set(false);
+    this.clearHover();
   }
 
-  cancelCustomDateRange(): void {
-    this.draftFromDate.set(this.fromDate());
-    this.draftToDate.set(this.toDate());
-    this.customDatePickerOpen.set(false);
+  cancelRange(): void {
+    this.rangePickerOpen.set(false);
   }
 
-  closePeriodControls(): void {
-    this.openPeriodDropdown.set(false);
-    this.customDatePickerOpen.set(false);
+  closeRangePicker(): void {
+    this.rangePickerOpen.set(false);
   }
 
   onNetworkOffline(): void {
@@ -460,35 +353,22 @@ export class AdminDashboardHome {
   }
 
   // ---------- data ----------
-  private readonly request = computed(() => {
-    const period = this.period();
-    const range = dateRangeForPeriod(period, this.fromDate(), this.toDate());
-    return {
-      period,
-      range,
-      apiPeriod: range ? apiPeriodForRange(range) : 'WEEK',
-      online: this.online(),
-      retryCount: this.retryCount(),
-    } satisfies DashboardRequest & { retryCount: number };
-  });
+  private readonly request = computed(() => ({
+    range: { from: this.fromDate(), to: this.toDate() } satisfies DashboardRange,
+    online: this.online(),
+    retryCount: this.retryCount(),
+  }));
 
   private readonly state = toSignal(
     toObservable(this.request).pipe(
       switchMap((request) => {
-        if (!request.range) {
-          return of<DashboardState>({
-            status: 'invalid-range',
-            message: EMPTY_DATE_RANGE_MESSAGE,
-          });
-        }
         if (!request.online) return of<DashboardState>({ status: 'offline' });
-
         return concat(
           of<DashboardState>({ status: 'loading' }),
           timer(0, REFRESH_MS).pipe(
             switchMap(() =>
-              this.loadState(request).pipe(
-                catchError((error: unknown) => of(this.toErrorState(error, request.online))),
+              this.loadState(request.range).pipe(
+                catchError((error: unknown) => of(this.toErrorState(error))),
               ),
             ),
           ),
@@ -498,15 +378,14 @@ export class AdminDashboardHome {
     { initialValue: { status: 'loading' } as DashboardState },
   );
 
-  /** Read by the template as a plain property: `dashboardData?.logins?.total`. */
-  get dashboardData(): AdminDashboardData | null {
+  private readonly data = computed(() => {
     const state = this.state();
     return state.status === 'loaded' ? state.data : null;
-  }
+  });
 
-  get summaryData(): DashboardSummary | null {
-    const state = this.state();
-    return state.status === 'loaded' ? state.summary : null;
+  /** Read by the template as a plain property: `dashboardData?.logins?.total`. */
+  get dashboardData(): AdminDashboardData | null {
+    return this.data();
   }
 
   get dashboardStatus(): DashboardState['status'] {
@@ -517,13 +396,7 @@ export class AdminDashboardHome {
     const state = this.state();
     if (state.status === 'error') return state.message;
     if (state.status === 'offline') return 'Network connection unavailable. Check your connection and try again.';
-    if (state.status === 'invalid-range') return state.message;
     return 'Loading dashboard data...';
-  }
-
-  get dateFilterNotice(): string {
-    const state = this.state();
-    return state.status === 'loaded' ? (state.notice ?? '') : '';
   }
 
   get canRetryDashboardLoad(): boolean {
@@ -531,24 +404,13 @@ export class AdminDashboardHome {
     return status === 'error' || status === 'offline';
   }
 
-  get summaryUnavailableMessage(): string {
-    const state = this.state();
-    return state.status === 'loaded' &&
-      state.data &&
-      (!state.summary.userDistribution ||
-        state.summary.onlineUsers === null ||
-        state.summary.averageLearningTime === null)
-      ? SUMMARY_UNAVAILABLE_MESSAGE
-      : '';
-  }
-
   hasChartData(key: SeriesKey): boolean {
-    return (this.dashboardData?.[key]?.values ?? []).some((value) => value > 0);
+    return (this.data()?.[key]?.values ?? []).some((value) => value > 0);
   }
 
   /** Growth badge ("+12%") next to a legend total; null when the API doesn't send one. */
   getChange(key: 'logins' | 'newSignups'): number | null {
-    return (this.dashboardData?.[key] as SeriesWithChange | undefined)?.change ?? null;
+    return (this.data()?.[key] as SeriesWithChange | undefined)?.change ?? null;
   }
 
   formatChange(value: number | null): string {
@@ -557,9 +419,9 @@ export class AdminDashboardHome {
     return `${rounded > 0 ? '+' : ''}${rounded}%`;
   }
 
-  // ---------- x axis: Apr 1, Apr 5, Apr 10 ... (not every label) ----------
+  // ---------- x axis (not every label) ----------
   private readonly axisLabels = computed(() => {
-    const data = this.dashboardData;
+    const data = this.data();
     const build = (series: DashboardSeries | undefined): AxisLabel[] => {
       const labels = series?.labels ?? [];
       const step = labels.length <= 8 ? 1 : Math.ceil(labels.length / 7);
@@ -570,7 +432,7 @@ export class AdminDashboardHome {
           ({ index }) =>
             step === 1 ||
             index === 0 ||
-            index === last || // the end date of the range is always shown
+            index === last || // the end of the range is always shown
             ((index + 1) % step === 0 && index >= 3 && last - index >= step / 2),
         );
     };
@@ -587,13 +449,13 @@ export class AdminDashboardHome {
 
   // ---------- Login's & Sign up's chart (both lines share one y-axis) ----------
   private readonly loginScale = computed(() => {
-    const data = this.dashboardData;
+    const data = this.data();
     const max = Math.max(0, ...(data?.logins?.values ?? []), ...(data?.newSignups?.values ?? []));
     return buildScale(max, true);
   });
 
   private readonly revenueScale = computed(() => {
-    const max = Math.max(0, ...(this.dashboardData?.revenue?.values ?? []));
+    const max = Math.max(0, ...(this.data()?.revenue?.values ?? []));
     return buildScale(max, max === 0); // no revenue: whole-number ticks 0 - 6
   });
 
@@ -614,7 +476,7 @@ export class AdminDashboardHome {
   }
 
   private readonly charts = computed(() => {
-    const data = this.dashboardData;
+    const data = this.data();
     const loginScale = this.loginScale();
     const revenueScale = this.revenueScale();
     const plot = (series: DashboardSeries | undefined, scale: AxisScale): Point[] =>
@@ -655,6 +517,118 @@ export class AdminDashboardHome {
     return this.charts().revenueAreaPath;
   }
 
+  // ---------- hover / touch / keyboard: value tooltip on the two area charts ----------
+  private readonly hoverLogin = signal<number | null>(null);
+  private readonly hoverRevenue = signal<number | null>(null);
+
+  private labelFor(label: string): string {
+    return this.data()?.granularity === 'WEEK' ? `Week of ${label}` : label;
+  }
+
+  readonly loginTip = computed<LoginTip | null>(() => {
+    const index = this.hoverLogin();
+    const data = this.data();
+    if (index === null || !data || index < 0 || index >= data.logins.labels.length) return null;
+    const x = this.xAt(index, data.logins.labels.length);
+    const login = data.logins.values[index] ?? 0;
+    const signup = data.newSignups.values[index] ?? 0;
+    return {
+      index,
+      x,
+      left: (x / VIEW_WIDTH) * 100,
+      flip: x > VIEW_WIDTH * 0.62,
+      label: this.labelFor(data.logins.labels[index]),
+      login,
+      signup,
+      loginY: this.getLoginY(login),
+      signupY: this.getLoginY(signup),
+    };
+  });
+
+  readonly revenueTip = computed<RevenueTip | null>(() => {
+    const index = this.hoverRevenue();
+    const data = this.data();
+    if (index === null || !data || index < 0 || index >= data.revenue.labels.length) return null;
+    const x = this.xAt(index, data.revenue.labels.length);
+    const revenue = data.revenue.values[index] ?? 0;
+    return {
+      index,
+      x,
+      left: (x / VIEW_WIDTH) * 100,
+      flip: x > VIEW_WIDTH * 0.62,
+      label: this.labelFor(data.revenue.labels[index]),
+      revenue,
+      revenueY: this.getRevenueY(revenue),
+    };
+  });
+
+  /** Spoken version of the tooltip for keyboard / screen reader users. */
+  readonly tipAnnouncement = computed(() => {
+    const login = this.loginTip();
+    if (login) return `${login.label}: ${login.login} logins, ${login.signup} sign ups`;
+    const revenue = this.revenueTip();
+    return revenue ? `${revenue.label}: revenue ${this.formatExact(revenue.revenue)}` : '';
+  });
+
+  private pointCount(chart: ChartKey): number {
+    const data = this.data();
+    return (chart === 'login' ? data?.logins?.labels.length : data?.revenue?.labels.length) ?? 0;
+  }
+
+  private setHover(chart: ChartKey, index: number | null): void {
+    (chart === 'login' ? this.hoverLogin : this.hoverRevenue).set(index);
+  }
+
+  onChartPointer(event: PointerEvent, chart: ChartKey): void {
+    const svg = event.currentTarget;
+    const count = this.pointCount(chart);
+    if (!(svg instanceof SVGSVGElement) || count === 0) return;
+    const box = svg.getBoundingClientRect();
+    if (box.width === 0) return;
+    const x = ((event.clientX - box.left) / box.width) * VIEW_WIDTH;
+    const ratio = (x - PLOT_LEFT) / (PLOT_RIGHT - PLOT_LEFT);
+    const index = count <= 1 ? 0 : Math.min(count - 1, Math.max(0, Math.round(ratio * (count - 1))));
+    this.setHover(chart, index);
+  }
+
+  onChartKey(event: KeyboardEvent, chart: ChartKey): void {
+    const count = this.pointCount(chart);
+    if (count === 0) return;
+    const current = (chart === 'login' ? this.hoverLogin() : this.hoverRevenue()) ?? -1;
+    let next: number | null;
+    switch (event.key) {
+      case 'ArrowRight':
+        next = Math.min(count - 1, current + 1);
+        break;
+      case 'ArrowLeft':
+        next = current < 0 ? count - 1 : Math.max(0, current - 1);
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = count - 1;
+        break;
+      case 'Escape':
+        next = null;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    this.setHover(chart, next);
+  }
+
+  clearChartHover(chart: ChartKey): void {
+    this.setHover(chart, null);
+  }
+
+  private clearHover(): void {
+    this.hoverLogin.set(null);
+    this.hoverRevenue.set(null);
+    this.hoverRole.set(null);
+  }
+
   // ---------- user distribution donut ----------
   readonly roles: { key: RoleKey; label: string; bar: string }[] = [
     { key: 'admins', label: 'Admins', bar: 'bg-purple-500' },
@@ -662,22 +636,82 @@ export class AdminDashboardHome {
     { key: 'learners', label: 'Learners', bar: 'bg-blue-500' },
   ];
 
+  readonly hoverRole = signal<RoleKey | null>(null);
+
+  private readonly roleCounts = computed<Record<RoleKey, number>>(() => {
+    const distribution = this.data()?.userDistribution;
+    return {
+      admins: distribution?.admins ?? 0,
+      instructors: distribution?.instructors ?? 0,
+      learners: distribution?.learners ?? 0,
+    };
+  });
+
+  private readonly totalUsers = computed(() => {
+    const counts = this.roleCounts();
+    return counts.admins + counts.instructors + counts.learners;
+  });
+
+  /** Whole-number percentages that always add up to 100 (largest-remainder rounding). */
+  private readonly rolePercents = computed<Record<RoleKey, number>>(() => {
+    const counts = this.roleCounts();
+    const total = this.totalUsers();
+    const result: Record<RoleKey, number> = { admins: 0, instructors: 0, learners: 0 };
+    if (total === 0) return result;
+
+    const keys: RoleKey[] = ['admins', 'instructors', 'learners'];
+    const parts = keys.map((key) => {
+      const exact = (counts[key] / total) * 100;
+      return { key, floor: Math.floor(exact), remainder: exact - Math.floor(exact) };
+    });
+    const missing = 100 - parts.reduce((sum, part) => sum + part.floor, 0);
+    [...parts]
+      .sort((left, right) => right.remainder - left.remainder)
+      .slice(0, missing)
+      .forEach((part) => (part.floor += 1));
+    parts.forEach((part) => (result[part.key] = part.floor));
+    return result;
+  });
+
+  /** Numbers that count up whenever the data (re)loads. */
+  private readonly shownCounts: Record<RoleKey, () => number> = {
+    admins: countUp(computed(() => this.roleCounts().admins)),
+    instructors: countUp(computed(() => this.roleCounts().instructors)),
+    learners: countUp(computed(() => this.roleCounts().learners)),
+  };
+  private readonly shownPercents: Record<RoleKey, () => number> = {
+    admins: countUp(computed(() => this.rolePercents().admins)),
+    instructors: countUp(computed(() => this.rolePercents().instructors)),
+    learners: countUp(computed(() => this.rolePercents().learners)),
+  };
+  private readonly shownTotal = countUp(this.totalUsers);
+
   private readonly donut = computed(() => {
-    const distribution = this.summaryData?.userDistribution;
-    const all: { key: RoleKey; color: string; count: number }[] = [
-      { key: 'admins', color: '#a96bfa', count: distribution?.admins ?? 0 },
-      { key: 'instructors', color: '#ffcf5e', count: distribution?.instructors ?? 0 },
-      { key: 'learners', color: '#7b8fe6', count: distribution?.learners ?? 0 },
-    ];
-    const entries = all.filter((entry) => entry.count > 0);
+    const counts = this.roleCounts();
+    const entries = this.roles
+      .map((role) => ({ ...role, count: counts[role.key] }))
+      .filter((entry) => entry.count > 0);
 
     const total = entries.reduce((sum, entry) => sum + entry.count, 0);
+    const middleRadius = (DONUT_OUTER + DONUT_INNER) / 2;
     let start = 0;
     const segments: DonutSegment[] = entries.map((entry, index) => {
       const sweep = (entry.count / total) * 360;
       const path = sectorPath(start, start + sweep, entries.length > 1);
+      const centre = polar(middleRadius, start + sweep / 2);
       start += sweep;
-      return { key: entry.key, color: entry.color, path, delay: `${220 + index * 100}ms` };
+      return {
+        key: entry.key,
+        label: entry.label,
+        color: ROLE_COLORS[entry.key].fill,
+        textColor: ROLE_COLORS[entry.key].text,
+        path,
+        delay: `${220 + index * 100}ms`,
+        count: entry.count,
+        labelX: centre.x,
+        labelY: centre.y,
+        showLabel: sweep >= 24,
+      };
     });
     return { total, segments };
   });
@@ -690,31 +724,84 @@ export class AdminDashboardHome {
     return this.donut().segments;
   }
 
-  getRolePercentage(role: RoleKey): string {
-    const distribution = this.summaryData?.userDistribution;
-    const total = this.donut().total;
-    if (!distribution || !total) return '—';
+  /** What the middle of the donut says: the total, or the hovered role. */
+  readonly donutCenter = computed(() => {
+    const role = this.hoverRole();
+    if (role) {
+      const info = this.roles.find((entry) => entry.key === role);
+      return {
+        title: info?.label ?? '',
+        value: `${this.rolePercents()[role]}%`,
+        subtitle: `${this.formatExact(this.roleCounts()[role])} users`,
+      };
+    }
+    return { title: 'Total users', value: this.formatExact(Math.round(this.shownTotal())), subtitle: '' };
+  });
 
-    const roles: RoleKey[] = ['admins', 'instructors', 'learners'];
-    const percentages = roles.map((key) => {
-      const exact = (distribution[key] / total) * 100;
-      return { key, roundedDown: Math.floor(exact), remainder: exact - Math.floor(exact) };
-    });
-    const remaining = 100 - percentages.reduce((sum, item) => sum + item.roundedDown, 0);
-    percentages
-      .slice()
-      .sort((left, right) => right.remainder - left.remainder)
-      .slice(0, remaining)
-      .forEach((item) => {
-        const percentage = percentages.find((entry) => entry.key === item.key);
-        if (percentage) percentage.roundedDown += 1;
-      });
-    return `${percentages.find((item) => item.key === role)?.roundedDown ?? 0}%`;
+  /** Percentage written on a donut segment (counts up). */
+  getSegmentPercent(role: RoleKey): string {
+    return `${Math.round(this.shownPercents[role]())}%`;
+  }
+
+  getRolePercentage(role: RoleKey): string {
+    return this.hasUserDistribution ? `${Math.round(this.shownPercents[role]())}%` : '—';
   }
 
   getRoleCount(role: RoleKey): string {
-    const count = this.summaryData?.userDistribution?.[role];
-    return count === undefined ? '—' : this.formatNumber(count);
+    return this.data()?.userDistribution ? this.formatExact(Math.round(this.shownCounts[role]())) : '—';
+  }
+
+  setHoverRole(role: RoleKey | null): void {
+    this.hoverRole.set(role);
+  }
+
+  // ---------- bubbles (completion rate, online users, learning time) ----------
+  private readonly completionTarget = computed(() => this.data()?.courseCompletionRate ?? 0);
+  private readonly shownCompletion = countUp(this.completionTarget);
+  private readonly shownOnline = countUp(computed(() => this.data()?.onlineUsers ?? 0));
+  private readonly learningMinutes = computed(() => parseDurationMinutes(this.data()?.averageLearningTime));
+  private readonly shownLearningMinutes = countUp(computed(() => this.learningMinutes() ?? 0));
+
+  get hasCourseCompletionRate(): boolean {
+    return this.data()?.courseCompletionRate != null;
+  }
+
+  get hasOnlineUserCount(): boolean {
+    return this.data()?.onlineUsers != null;
+  }
+
+  get hasAverageLearningTime(): boolean {
+    return !!this.data()?.averageLearningTime;
+  }
+
+  /** Final values (for screen readers and tooltips). */
+  getCourseCompletionDisplay(): string {
+    return this.formatPercentage(this.data()?.courseCompletionRate);
+  }
+
+  getOnlineUsersDisplay(): string {
+    return this.formatNumber(this.data()?.onlineUsers);
+  }
+
+  getAverageLearningTimeDisplay(): string {
+    return this.data()?.averageLearningTime || '—';
+  }
+
+  /** Values as they count up on the bubbles. */
+  getAnimatedCompletion(): string {
+    const target = this.completionTarget();
+    const shown = this.shownCompletion();
+    return `${Number.isInteger(target) ? Math.round(shown) : shown.toFixed(1)}%`;
+  }
+
+  getAnimatedOnlineUsers(): string {
+    return this.formatNumber(Math.round(this.shownOnline()));
+  }
+
+  getAnimatedLearningTime(): string {
+    return this.learningMinutes() === null
+      ? this.getAverageLearningTimeDisplay()
+      : formatDuration(Math.round(this.shownLearningMinutes()));
   }
 
   // ---------- formatting ----------
@@ -726,31 +813,15 @@ export class AdminDashboardHome {
     }).format(value);
   }
 
+  /** Full number (no K / M) with at most 2 decimals - for tooltips and counts. */
+  formatExact(value: number | null | undefined): string {
+    if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+    return new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(value);
+  }
+
   formatPercentage(value: number | null | undefined): string {
     if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-    const rate = value;
-    return `${Number.isInteger(rate) ? rate : rate.toFixed(1)}%`;
-  }
-
-  get hasCourseCompletionRate(): boolean {
-    return this.summaryData?.courseCompletionRate !== null &&
-      this.summaryData?.courseCompletionRate !== undefined;
-  }
-
-  get hasOnlineUserCount(): boolean {
-    return this.summaryData?.onlineUsers !== null && this.summaryData?.onlineUsers !== undefined;
-  }
-
-  get hasAverageLearningTime(): boolean {
-    return !!this.summaryData?.averageLearningTime;
-  }
-
-  getCourseCompletionDisplay(): string {
-    return this.formatPercentage(this.summaryData?.courseCompletionRate);
-  }
-
-  getAverageLearningTimeDisplay(): string {
-    return this.summaryData?.averageLearningTime || '—';
+    return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
   }
 
   // ---------- helpers ----------
@@ -764,86 +835,22 @@ export class AdminDashboardHome {
     return PLOT_BOTTOM - (Math.min(value, scale.top) / scale.top) * (PLOT_BOTTOM - PLOT_TOP);
   }
 
-  /** Loads one dashboard state for the selected period. */
-  private loadState(request: DashboardRequest): Observable<DashboardState> {
-    // Calculated on every load, so "Today", "This Week" etc. stay correct after midnight.
-    const range = dateRangeForPeriod(request.period, request.range!.from, request.range!.to)!;
-    const apiPeriods = apiPeriodsFor(request.period, range);
-
-    const attempt = (index: number, first?: AdminDashboardData | null): Observable<DashboardState> =>
-      this.api.getAdminDashboard(apiPeriods[index]).pipe(
-        switchMap((data) => {
-          const isLast = index === apiPeriods.length - 1;
-          const filtered = data ? this.filterData(data, range, isLast) : null;
-          if (filtered) return of(this.toLoadedState(filtered));
-          if (!isLast) return attempt(index + 1, first ?? data);
-          return of(this.toFallbackState(first ?? data, request.period));
-        }),
-      );
-
-    return attempt(0);
+  /** Loads the dashboard for exactly the selected dates (the backend buckets them itself). */
+  private loadState(range: DashboardRange): Observable<DashboardState> {
+    return this.api
+      .getAdminDashboard(range)
+      .pipe(map((data): DashboardState => ({ status: 'loaded', data })));
   }
 
-  /** Keeps only the selected dates in the three charts. null = this report can't answer the selection. */
-  private filterData(
-    data: AdminDashboardData,
-    range: DateRange,
-    isLast: boolean,
-  ): AdminDashboardData | null {
-    const allEmpty = [data.logins, data.newSignups, data.revenue].every(
-      (series) => series.labels.length === 0 && series.values.length === 0,
-    );
-    // A completely empty report is accepted as "no data" only after the bigger reports were tried.
-    if (allEmpty && !isLast) return null;
-
-    const logins = filterDailySeries(data.logins, range);
-    const newSignups = filterDailySeries(data.newSignups, range);
-    const revenue = filterDailySeries(data.revenue, range);
-    if (!logins || !newSignups || !revenue) return null;
-
-    return { ...data, logins, newSignups, revenue };
-  }
-
-  /** The Time Period changes only Logins, New Signups and Revenue; the other fields always stay. */
-  private toLoadedState(data: AdminDashboardData | null, notice?: string): DashboardState {
-    const summary: DashboardSummary = {
-      userDistribution: data?.userDistribution ?? null,
-      courseCompletionRate: data?.courseCompletionRate ?? null,
-      onlineUsers: data?.onlineUsers ?? null,
-      averageLearningTime: data?.averageLearningTime ?? null,
-    };
-    return { status: 'loaded', data, summary, notice };
-  }
-
-  /** No daily records for the selection: show the API report as it is. */
-  private toFallbackState(data: AdminDashboardData | null, period: PeriodLabel): DashboardState {
-    // These periods are the API's own reports.
-    const isApiPeriod =
-      period === 'Last 7 Days' ||
-      period === 'This Week' ||
-      period === 'This Month' ||
-      period === 'Last Year';
-
-    return this.toLoadedState(
-      data,
-      isApiPeriod || !data
-        ? undefined
-        : `The dashboard API returned a ${data.period} report without daily records for this selection. ` +
-            `Showing the available ${data.period} report.`,
-    );
-  }
-
-  private toErrorState(error: unknown, online: boolean): DashboardState {
-    if (!online) return { status: 'offline' };
+  private toErrorState(error: unknown): DashboardState {
+    if (!this.online()) return { status: 'offline' };
     if (error instanceof HttpErrorResponse && error.status === 0) {
-      return {
-        status: 'error',
-        message: 'Unable to connect to the Dashboard API. Please try again.',
-      };
+      return { status: 'error', message: 'Unable to connect to the Dashboard API. Please try again.' };
     }
-    return {
-      status: 'error',
-      message: 'Dashboard data could not be loaded. Please try again.',
-    };
+    if (error instanceof HttpErrorResponse && error.status === 400) {
+      const message = (error.error as { message?: string } | null)?.message;
+      return { status: 'error', message: message || 'This date range is not valid. Please choose another.' };
+    }
+    return { status: 'error', message: 'Dashboard data could not be loaded. Please try again.' };
   }
 }

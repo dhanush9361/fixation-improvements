@@ -287,39 +287,72 @@
           </div>
         </div>
 
-        <!-- Course status doughnut -->
+        <!-- Course status bubbles (same design as the admin dashboard) -->
         <div
-          class="card-in flex min-h-[250px] min-w-0 items-center justify-center rounded-2xl bg-white p-[22px] shadow-sm transition-shadow duration-500 hover:shadow-md xl:min-h-0"
+          class="card-in flex min-h-[250px] min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-4 shadow-sm transition-shadow duration-500 hover:shadow-md xl:min-h-0"
           style="animation-delay: 650ms">
 
-          <div class="flex w-full flex-col items-center justify-center gap-8 sm:flex-row sm:gap-[72px] xl:h-full xl:min-h-0">
+          <div class="flex w-full flex-wrap items-center justify-center gap-7">
 
-            <div class="donut-in relative flex aspect-square h-[190px] shrink-0 items-center justify-center transition-transform duration-500 hover:scale-[1.03] xl:h-full xl:max-h-[235px] xl:min-h-[120px]">
-              <div class="h-full w-full rounded-full" [style.background]="doughnutGradient"></div>
-              <div class="absolute h-[55%] w-[55%] rounded-full bg-white"></div>
-              <div
-                class="absolute flex h-[37%] w-[37%] items-center justify-center rounded-full"
-                [class.center-pop]="hasNotStarted"
-                [style.background-color]="hasNotStarted ? '#5c73e8' : 'transparent'"
-                [style.color]="hasNotStarted ? '#ffffff' : '#555555'">
-                <span *ngIf="showDonutTotal" class="text-xl font-medium leading-none">
-                  {{ hasCourseStatus ? totalCourses : '—' }}
-                </span>
-              </div>
+            <!-- bubbles -->
+            <div
+              class="relative h-[170px] w-[195px] shrink-0"
+              role="img"
+              [attr.aria-label]="'Course status: ' + totalCourses + ' courses'"
+              (pointerleave)="hoveredStatus.set(null)">
+
+              <!-- In-Progress (purple, top-left) -->
+              <span
+                class="bubble absolute left-0 top-0 grid size-[83px] cursor-pointer place-items-center rounded-full bg-[#a064f5] pb-[38px] text-xs font-medium tabular-nums text-white"
+                [class.opacity-40]="hoveredStatus() !== null && hoveredStatus() !== 'inProgress'"
+                [class.bubble-empty]="!hasCourseStatus"
+                [attr.title]="'In-Progress: ' + (courseStatus?.inProgress ?? 0)"
+                (pointerenter)="hoveredStatus.set('inProgress')">
+                {{ bubbleText('inProgress') }}
+              </span>
+
+              <!-- Not Started (blue, bottom-left) -->
+              <span
+                class="bubble absolute left-[4px] top-[98px] grid size-[69px] cursor-pointer place-items-center rounded-full bg-[#5c73e8] pr-7 pt-[22px] text-xs font-medium tabular-nums text-white [animation-delay:100ms]"
+                [class.opacity-40]="hoveredStatus() !== null && hoveredStatus() !== 'notStarted'"
+                [class.bubble-empty]="!hasCourseStatus"
+                [attr.title]="'Not Started: ' + (courseStatus?.notStarted ?? 0)"
+                (pointerenter)="hoveredStatus.set('notStarted')">
+                {{ bubbleText('notStarted') }}
+              </span>
+
+              <!-- Completed (teal, big, on top) -->
+              <span
+                class="bubble absolute left-[42px] top-[17px] grid size-[150px] cursor-pointer place-items-center rounded-full bg-[#60bdca] pl-[66px] text-xs font-medium tabular-nums text-white [animation-delay:180ms]"
+                [class.opacity-40]="hoveredStatus() !== null && hoveredStatus() !== 'completed'"
+                [class.bubble-empty]="!hasCourseStatus"
+                [attr.title]="'Completed: ' + (courseStatus?.completed ?? 0)"
+                (pointerenter)="hoveredStatus.set('completed')">
+                {{ bubbleText('completed') }}
+              </span>
             </div>
 
-            <div class="flex flex-col gap-[22px]">
-              <div
-                class="legend-in flex items-center gap-3"
-                *ngFor="let item of legend(); let i = index"
+            <!-- legend: fixed width so hover never changes layout (no shake) -->
+            <ul class="grid gap-5 text-xs">
+              <li
+                *ngFor="let item of statusItems(); let i = index"
+                class="legend-in flex cursor-pointer items-center gap-3 rounded-md outline-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-[#60bdca]"
+                [class.opacity-40]="hoveredStatus() !== null && hoveredStatus() !== item.key"
+                tabindex="0"
                 [style.animation-delay.ms]="900 + i * 120"
-                [attr.title]="item.title">
-                <span class="h-3 w-3 shrink-0 rounded-full" [style.background-color]="item.color"></span>
-                <span class="text-xs text-[#555]">{{ item.name }}</span>
-              </div>
-
-              <p *ngIf="!hasCourseStatus" class="text-xs text-[#999]">No data available</p>
-            </div>
+                (pointerenter)="hoveredStatus.set(item.key)"
+                (pointerleave)="hoveredStatus.set(null)"
+                (focus)="hoveredStatus.set(item.key)"
+                (blur)="hoveredStatus.set(null)">
+                <span class="size-3 shrink-0 rounded-full" [style.background-color]="item.color"></span>
+                <span class="w-[72px] shrink-0 text-[#555]">{{ item.name }}</span>
+                <span
+                  class="legend-count min-w-[70px] font-semibold tabular-nums text-[#555]"
+                  [class.invisible]="hoveredStatus() !== item.key">
+                  {{ item.value }} · {{ statusShare(item.value) }}
+                </span>
+              </li>
+            </ul>
           </div>
         </div>
 
