@@ -1,4 +1,6 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, NavigationEnd, Router, Routes } from '@angular/router';
+import { filter, take } from 'rxjs';
 import {
   adminAreaGuard,
   adminHomeGuard,
@@ -11,6 +13,19 @@ import {
 import { COURSE_ACCESS } from './config/admin-menu';
 import { FEATURE, MENU } from './services/auth';
 import type { SettingsMenu } from './profile/settings/settings-menu/settings-menu';
+
+// /vativa-home/services: opens the home page, then scrolls to the Our Services section.
+const scrollToServices: CanActivateFn = () => {
+  inject(Router)
+    .events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      take(1),
+    )
+    .subscribe(() =>
+      setTimeout(() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' }), 100),
+    );
+  return true;
+};
 
 export const routes: Routes = [
   {
@@ -25,6 +40,15 @@ export const routes: Routes = [
     title: 'Sign Up / Login',
   },
 
+  // Website "Buy Plan": payment before the account exists, outside the dashboard.
+  {
+    path: 'signup/payment',
+    data: { signup: true },
+    loadComponent: () =>
+      import('./payment/payment-gateway/payment-gateway').then((m) => m.PaymentGateway),
+    title: 'Payment Method',
+  },
+
   // ---------- Public website (Vativa home) ----------
   {
     path: '',
@@ -35,6 +59,12 @@ export const routes: Routes = [
         path: 'vativa-home',
         loadComponent: () => import('./home/vativa-home/vativa-home').then((m) => m.VativaHome),
         title: 'Vativa Home',
+      },
+      {
+        path: 'vativa-home/services',
+        canActivate: [scrollToServices],
+        loadComponent: () => import('./home/vativa-home/vativa-home').then((m) => m.VativaHome),
+        title: 'Our Services',
       },
       {
         path: 'about-us',

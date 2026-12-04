@@ -9,10 +9,12 @@ import {
   Validators,
 } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
-import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { finalize, map } from 'rxjs';
 import { PackageRecord, PackageService } from '../../services/package.service';
 import { CheckoutService } from '../../services/checkout.service';
+import { AuthService } from '../../services/auth';
+import { PendingSignupService } from '../../services/pending-signup.service';
 
 /** Adjust to match app.routes.ts. */
 const SUBSCRIPTION_PATH = '/admin-dashboard/subscription';
@@ -55,6 +57,12 @@ export class PaymentGateway implements OnInit {
   private readonly packagesApi = inject(PackageService);
   private readonly checkout = inject(CheckoutService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+  private readonly pendingSignup = inject(PendingSignupService);
+
+  /** true on /signup/payment: no dashboard, no account yet. false inside Subscription & Billing. */
+  protected readonly signupMode =
+    inject(ActivatedRoute, { optional: true })?.snapshot.data['signup'] === true;
 
   // ---- Page state -----------------------------------------------------------
   protected readonly loading = signal(true);
@@ -182,15 +190,24 @@ export class PaymentGateway implements OnInit {
 
   ngOnInit(): void {
     const packageId = this.checkout.packageId();
-    if (packageId == null) {
+    if (packageId == null || (this.signupMode && !this.pendingSignup.pending())) {
       // Hard refresh / direct URL: the in-memory choice is gone.
       this.goBack();
       return;
     }
     // Re-load from the server: the plan, price and duration shown here are the real ones,
     // and a plan that was hidden or deactivated meanwhile comes back as 404.
-    this.packagesApi
-      .getById(packageId)
+    // A visitor has no login yet, so the plan comes from the public list.
+    const plan$ = this.signupMode
+      ? this.packagesApi.listPublicPlans().pipe(
+          map((plans) => {
+            const plan = plans.find((item) => item.id === packageId);
+            if (!plan) throw { status: 404 };
+            return plan;
+          }),
+        )
+      : this.packagesApi.getById(packageId);
+    plan$
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (plan) => {
@@ -336,8 +353,7 @@ export class PaymentGateway implements OnInit {
     const countryName = this.countryOptions.find((c) => c.code === billing.country)?.name ?? billing.country;
 
     this.submitting.set(true);
-    this.packagesApi
-      .purchase({
+    const payment = {
         packageId: plan.id,
         cardNumber: card.number.replace(/\s/g, ''),
         expiry: card.expiry,
@@ -355,12 +371,23 @@ export class PaymentGateway implements OnInit {
           state: billing.state.trim(),
           country: countryName,
         },
-      })
+    };
+    const pending = this.pendingSignup.pending();
+    const request =
+      this.signupMode && pending
+        ? this.auth.registerWithPlan(pending.account, payment)
+        : this.packagesApi.purchase(payment);
+    request
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => {
           this.wipeSensitiveData();
           this.checkout.clear();
+          if (this.signupMode) {
+            this.pendingSignup.pending.set(null);
+            void this.router.navigate(['/auth'], { queryParams: { view: 'login', registered: 1 } });
+            return;
+          }
           void this.router.navigate([SUBSCRIPTION_PATH], { state: { purchased: true, planName: plan.name } });
         },
         error: (error) => {
@@ -419,6 +446,11 @@ export class PaymentGateway implements OnInit {
 
   protected goBack(): void {
     this.checkout.clear();
+    if (this.signupMode) {
+      const planId = this.pendingSignup.pending()?.planId;
+      void this.router.navigate(['/auth'], { queryParams: planId ? { plan: planId } : {} });
+      return;
+    }
     void this.router.navigate([SUBSCRIPTION_PATH]);
   }
 

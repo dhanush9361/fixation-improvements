@@ -1,4 +1,4 @@
-<div class="relative w-full font-sans text-[#505050]">
+<div class="relative w-full font-sans text-[#505050]" [class.min-h-screen]="signupMode" [class.bg-[#f4f4f4]]="signupMode">
   <div class="relative z-10 px-4 pb-7 sm:px-6 lg:px-10">
     <header class="sticky top-0 z-30 -mx-4 mb-5 bg-[#f4f4f4] px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
       <nav class="hidden" aria-label="Checkout progress">
@@ -12,6 +12,15 @@
         <span aria-hidden="true">›</span>
         <span class="font-medium text-[#53585a]" aria-current="step">Payment Method</span>
       </nav>
+      @if (signupMode) {
+        <button
+          type="button"
+          class="mb-2 text-xs font-medium text-[#28636e] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#319eaf]"
+          (click)="goBack()"
+        >
+          ‹ Back to Sign Up
+        </button>
+      }
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 class="text-base font-semibold text-[#414749] sm:text-lg">Payment Method</h1>
@@ -38,7 +47,7 @@
           class="mt-5 min-h-10 rounded-full bg-[#70bec9] px-6 text-sm font-medium text-white transition hover:bg-[#5aaab6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28636e]"
           (click)="goBack()"
         >
-          Back to Subscription &amp; Billing
+          {{ signupMode ? 'Back to Sign Up' : 'Back to Subscription &amp; Billing' }}
         </button>
       </section>
     } @else if (selectedPlan(); as plan) {

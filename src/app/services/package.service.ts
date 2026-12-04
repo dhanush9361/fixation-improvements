@@ -206,6 +206,11 @@ export class PackageService {
 
   constructor(private readonly http: HttpClient) {}
 
+  /** Website Plans page (no login needed): published paid plans only. */
+  listPublicPlans(): Observable<PackageRecord[]> {
+    return this.http.get<PackageRecord[]>(`${environment.apiBaseUrl}/api/public/plans`);
+  }
+
   list(query: PackageQuery = {}): Observable<PackagePage> {
     let params = new HttpParams();
     if (query.search) params = params.set('search', query.search);

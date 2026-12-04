@@ -1,33 +1,46 @@
 <main id="top" class="min-h-screen overflow-hidden bg-white font-['DM_Sans',sans-serif] text-[#3d3d3d]">
 
-    <section
+  <!-- ========== WHO ARE WE ========== -->
+  <section
     id="who-we-are"
     aria-labelledby="who-we-are-title"
     class="relative min-h-[calc(100vh_-_56px)] w-full overflow-hidden bg-[#7882f2] text-white lg:min-h-screen"
   >
-    <div aria-hidden="true" class="absolute inset-x-0 bottom-0 top-[56%] bg-[#6e78e6] lg:top-[56.8%]"></div>
-    <div aria-hidden="true" class="absolute inset-x-0 top-[56%] h-px bg-white/10 lg:top-[56.8%]"></div>
+    <div aria-hidden="true" class="absolute inset-x-0 bottom-0 top-[56%] bg-[#6e78e6] lg:top-[63%]"></div>
+    <div aria-hidden="true" class="absolute inset-x-0 top-[56%] h-px bg-white/10 lg:top-[63%]"></div>
     <div
-      class="relative mx-auto flex min-h-[calc(100vh_-_56px)] w-full max-w-[1320px] flex-col px-6 py-8 md:px-10 lg:min-h-screen lg:max-w-none lg:px-12 lg:pb-16 lg:pt-[75px]"
+      class="relative mx-auto flex min-h-[calc(100vh_-_56px)] w-full max-w-[1320px] flex-col px-5 py-16 sm:px-8 lg:min-h-screen lg:max-w-none lg:px-12 lg:pb-6 lg:pt-[75px]"
     >
       <h1
         id="who-we-are-title"
-        class="text-center text-[30px] font-bold leading-tight tracking-[0.01em] sm:text-[34px] lg:text-[64px] lg:leading-[1.1]"
+        class="text-center text-[30px] font-bold leading-tight sm:text-[34px] lg:text-[64px] lg:leading-[1.1]"
       >
-        Who We Are!
+        Who Are We?
       </h1>
-      <p class="mt-4 text-[14px] leading-[1.5] sm:text-[18px] lg:mt-10 lg:text-[20px] lg:leading-[1.3]">
-        We provide End-to-End E-learning solutions for individual trainers and supports them in
-        converting Face-to-Face training into online formats.<br class="hidden md:block" />
-        Our LMS is at the core of our services—built to simplify and elevate your online training.
-      </p>
 
       <div
-        class="relative mt-8 grid min-h-[286px] flex-1 items-center gap-5 md:mt-4 md:grid-cols-2 md:gap-10 lg:mt-12 lg:grid-cols-[55%_45%] lg:gap-0"
+        class="mt-4 w-full space-y-4 text-center text-[14px] leading-[1.6] sm:text-[18px] lg:mt-10 lg:max-w-none lg:space-y-6 lg:px-4 lg:text-justify lg:text-[20px]"
+      >
+        <p>
+          Founded in 2020 and formally registered in 2022, VativaHub is an India-based company serving
+          clients across India and globally.
+        </p>
+        <p>
+          We partner with individual trainers, organizations, and global clients to deliver customized
+          digital learning solutions. We believe that digital learning should make knowledge sharing
+          easier, more engaging, and accessible to everyone.
+        </p>
+        <p>
+          
+        </p>
+      </div>
+
+      <div
+        class="relative mt-12 grid min-h-[286px] flex-1 items-center gap-5 md:grid-cols-2 md:gap-10 lg:mt-4 lg:grid-cols-[55%_45%] lg:items-stretch lg:gap-0"
       >
         <div
           aria-hidden="true"
-          class="relative mx-auto flex h-[min(80vw,480px)] w-full max-w-[500px] items-center justify-center lg:-translate-y-3"
+          class="relative mx-auto flex h-[min(80vw,480px)] w-full max-w-[500px] items-center justify-center lg:h-[min(56vh,560px)] lg:self-end"
         >
           <img
             ngSrc="/imgcomponent/about-us/iceberg-illustration.svg"
@@ -39,18 +52,16 @@
           />
         </div>
 
-        <div
-          class="relative z-10 space-y-8 pb-4 md:space-y-9 md:pl-3 lg:-translate-y-6 lg:space-y-[76px] lg:pl-0"
-        >
-          <article>
-            <h2 class="text-[32px] font-normal leading-tight lg:text-[36px]">Our Vision</h2>
-            <p class="mt-2 text-[16px] font-semibold leading-relaxed lg:text-[18px]">
+        <div class="relative z-10 space-y-10 md:pl-3 lg:grid lg:grid-rows-[36fr_64fr] lg:space-y-0 lg:pl-0">
+          <article class="lg:self-center">
+            <h2 class="text-[18px] font-normal leading-tight lg:text-[clamp(22px,2.4vw,32px)]">Our Vision</h2>
+            <p class="mt-1 max-w-[480px] text-[14px] font-bold leading-[1.6] lg:text-[18px]">
               Inspiring the next generation to love learning.
             </p>
           </article>
-          <article class="text-white/90">
-            <h2 class="text-[32px] font-normal leading-tight lg:text-[36px]">Our Mission</h2>
-            <p class="mt-2 max-w-[330px] text-[16px] leading-[1.6] lg:mt-2.5 lg:max-w-[400px] lg:text-[18px] lg:leading-[1.45]">
+          <article class="lg:self-start lg:pt-6">
+            <h2 class="text-[18px] font-normal leading-tight text-white/90 lg:text-[clamp(22px,2.4vw,32px)]">Our Mission</h2>
+            <p class="mt-1 max-w-[400px] text-[14px] leading-[1.6] text-white/85 lg:text-[18px]">
               To create effective learning strategies and content that make digital education clear,
               engaging, and accessible.
             </p>
@@ -60,10 +71,11 @@
     </div>
   </section>
 
+  <!-- ========== OUR APPROACH ========== -->
   <section
     id="our-approach"
     aria-labelledby="approach-title"
-    class="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-9 lg:px-0 lg:pb-0 lg:pt-[62px]"
+    class="min-h-screen px-5 py-16 sm:px-8 lg:px-0 lg:py-[75px]"
   >
     <div class="mx-auto max-w-[1320px] lg:w-full lg:max-w-none">
       <h2
@@ -72,11 +84,11 @@
       >
         Our Approach
       </h2>
-      <p class="mt-2 text-center text-[11px] text-[#515151] lg:mt-4 lg:text-[19px]">
+      <p class="mt-4 text-center text-[14px] leading-[1.6] text-[#515151] sm:text-[18px] lg:text-[20px]">
         We follow a client-centric approach focused on
       </p>
 
-      <div class="relative mx-auto mt-8 max-w-[1180px] md:mt-12 lg:mt-[85px] lg:max-w-none">
+      <div class="relative mx-auto mt-12 max-w-[1180px] lg:mt-16 lg:max-w-none">
         <svg
           aria-hidden="true"
           viewBox="0 0 1180 220"
@@ -97,16 +109,16 @@
         <!-- Mobile list -->
         <div class="grid gap-8 md:hidden">
           <article class="flex items-center gap-4">
-            <span class="text-6xl font-bold leading-none text-[#ededed]">1</span>
+            <span class="text-6xl font-medium leading-none text-[#ededed]">1</span>
             <div class="flex-1">
-              <h3 class="text-[16px] font-medium">General concept</h3>
-              <p class="mt-1 text-[12px] leading-relaxed">
+              <h3 class="text-[18px] font-medium leading-tight">General concept</h3>
+              <p class="mt-1 text-[14px] leading-[1.6]">
                 Understanding your unique training needs
               </p>
             </div>
             <span
               aria-hidden="true"
-              class="flex h-12 w-12 items-center justify-center rounded-full border border-[#ededed] bg-white text-[#5f69ea] shadow-sm"
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#ededed] bg-white text-[#5f69ea] shadow-sm"
             >
               <svg viewBox="0 0 24 24" class="h-6 w-6" fill="currentColor">
                 <path d="M4 3h2v18H4zM7 5h12l-2 4 2 4H7z" />
@@ -114,16 +126,16 @@
             </span>
           </article>
           <article class="flex items-center gap-4">
-            <span class="text-6xl font-bold leading-none text-[#ededed]">2</span>
+            <span class="text-6xl font-medium leading-none text-[#ededed]">2</span>
             <div class="flex-1">
-              <h3 class="text-[16px] font-medium">Post product</h3>
-              <p class="mt-1 text-[12px] leading-relaxed">
+              <h3 class="text-[18px] font-medium leading-tight">Post product</h3>
+              <p class="mt-1 text-[14px] leading-[1.6]">
                 Delivering high-quality, tailored solutions
               </p>
             </div>
             <span
               aria-hidden="true"
-              class="flex h-12 w-12 items-center justify-center rounded-full border border-[#ededed] bg-white text-[#5f69ea] shadow-sm"
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#ededed] bg-white text-[#5f69ea] shadow-sm"
             >
               <svg viewBox="0 0 24 24" class="h-6 w-6" fill="currentColor">
                 <path d="M3 19h18v2H3zm2-2h4V9H5zm6 0h4V4h-4zm6 0h4V1h-4z" />
@@ -131,16 +143,16 @@
             </span>
           </article>
           <article class="flex items-center gap-4">
-            <span class="text-6xl font-bold leading-none text-[#ededed]">3</span>
+            <span class="text-6xl font-medium leading-none text-[#ededed]">3</span>
             <div class="flex-1">
-              <h3 class="text-[16px] font-medium">Design process</h3>
-              <p class="mt-1 text-[12px] leading-relaxed">
+              <h3 class="text-[18px] font-medium leading-tight">Design process</h3>
+              <p class="mt-1 text-[14px] leading-[1.6]">
                 Ensuring flexibility and timely execution
               </p>
             </div>
             <span
               aria-hidden="true"
-              class="flex h-12 w-12 items-center justify-center rounded-full border border-[#ededed] bg-white text-[#5f69ea] shadow-sm"
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#ededed] bg-white text-[#5f69ea] shadow-sm"
             >
               <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none">
                 <rect x="2" y="5" width="20" height="14" rx="2.5" fill="currentColor" />
@@ -159,23 +171,19 @@
         <!-- Desktop curve layout -->
         <div class="relative hidden h-[250px] text-[#4d4d4d] md:block lg:h-[440px]">
           <article class="absolute left-[5%] top-[6px] flex items-start gap-3 lg:top-[28px] lg:gap-6">
-            <span class="text-[62px] font-bold leading-[0.95] text-[#ededed] lg:text-[128px] lg:leading-none"
-              >1</span
-            >
+            <span class="text-[62px] font-medium leading-[0.95] text-[#ededed] lg:text-[128px] lg:leading-none">1</span>
             <div class="pt-1 lg:pt-1.5">
-              <h3 class="whitespace-nowrap text-[16px] font-medium lg:text-[32px] lg:font-normal lg:leading-[40px]">
+              <h3 class="mt-1 whitespace-nowrap text-[18px] font-medium leading-tight lg:text-[clamp(22px,2.4vw,32px)]">
                 General concept
               </h3>
-              <p
-                class="mt-1 max-w-[135px] text-[11px] leading-relaxed lg:mt-1.5 lg:max-w-[230px] lg:text-[20px] lg:leading-[36px]"
-              >
+              <p class="mt-1 max-w-[145px] text-[14px] leading-[1.6] lg:max-w-[230px] lg:text-[18px]">
                 Understanding your unique training needs
               </p>
             </div>
           </article>
           <span
             aria-hidden="true"
-            class="absolute left-[14%] top-[112px] flex h-12 w-12 items-center justify-center rounded-full border border-[#ededed] bg-white text-[#5f69ea] shadow-sm md:h-[54px] md:w-[54px] lg:left-[13.5%] lg:top-[234px] lg:h-[104px] lg:w-[104px] lg:shadow-md"
+            class="absolute left-[14%] top-[130px] flex h-12 w-12 items-center justify-center rounded-full border border-[#ededed] bg-white text-[#5f69ea] shadow-sm md:h-[54px] md:w-[54px] lg:left-[13.5%] lg:top-[234px] lg:h-[104px] lg:w-[104px] lg:shadow-md"
           >
             <svg viewBox="0 0 24 24" class="h-6 w-6 lg:h-14 lg:w-14" fill="currentColor">
               <path d="M4 3h2v18H4zM7 5h12l-2 4 2 4H7z" />
@@ -183,14 +191,12 @@
           </span>
 
           <article class="absolute left-[29%] top-[132px] flex items-start gap-3 lg:top-[280px] lg:gap-6">
-            <span class="text-[62px] font-bold leading-[0.95] text-[#ededed] lg:text-[128px] lg:leading-none"
-              >2</span
-            >
+            <span class="text-[62px] font-medium leading-[0.95] text-[#ededed] lg:text-[128px] lg:leading-none">2</span>
             <div class="pt-1 lg:pt-1.5">
-              <h3 class="whitespace-nowrap text-[16px] font-medium lg:text-[32px] lg:font-normal lg:leading-[40px]">Post product</h3>
-              <p
-                class="mt-1 max-w-[145px] text-[11px] leading-relaxed lg:mt-1.5 lg:max-w-[230px] lg:text-[20px] lg:leading-[36px]"
-              >
+              <h3 class="mt-1 whitespace-nowrap text-[18px] font-medium leading-tight lg:text-[clamp(22px,2.4vw,32px)]">
+                Post product
+              </h3>
+              <p class="mt-1 max-w-[145px] text-[14px] leading-[1.6] lg:max-w-[230px] lg:text-[18px]">
                 Delivering high-quality, tailored solutions
               </p>
             </div>
@@ -205,16 +211,12 @@
           </span>
 
           <article class="absolute left-[72%] top-[157px] flex items-start gap-3 lg:top-[330px] lg:gap-6">
-            <span class="text-[62px] font-bold leading-[0.95] text-[#ededed] lg:text-[128px] lg:leading-none"
-              >3</span
-            >
+            <span class="text-[62px] font-medium leading-[0.95] text-[#ededed] lg:text-[128px] lg:leading-none">3</span>
             <div class="pt-1 lg:pt-1.5">
-              <h3 class="whitespace-nowrap text-[16px] font-medium lg:text-[32px] lg:font-normal lg:leading-[40px]">
+              <h3 class="mt-1 whitespace-nowrap text-[18px] font-medium leading-tight lg:text-[clamp(22px,2.4vw,32px)]">
                 Design process
               </h3>
-              <p
-                class="mt-1 max-w-[145px] text-[11px] leading-relaxed lg:mt-1.5 lg:max-w-[230px] lg:text-[20px] lg:leading-[36px]"
-              >
+              <p class="mt-1 max-w-[145px] text-[14px] leading-[1.6] lg:max-w-[230px] lg:text-[18px]">
                 Ensuring flexibility and timely execution
               </p>
             </div>
@@ -237,34 +239,33 @@
         </div>
       </div>
 
-      <p
-        class="mx-auto mt-8 max-w-[1060px] text-center text-[11px] leading-relaxed text-[#222] lg:mt-[92px] lg:max-w-[1200px] lg:text-[18px]"
-      >
+      <p class="mx-auto mt-16 max-w-[1500px] px-0 text-center text-[14px] leading-[1.6] text-[#4d4d4d] lg:text-[24px]">
         Whether working with small teams or global organizations, we prioritize clarity,
         collaboration, and measurable outcomes.
       </p>
     </div>
   </section>
 
+  <!-- ========== TEAM ========== -->
   <section
     id="team"
     aria-labelledby="team-title"
-    class="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-10"
+    class="min-h-screen px-5 py-16 sm:px-8 lg:py-[75px]"
   >
     <div class="mx-auto max-w-[1180px]">
       <h2
         id="team-title"
-        class="text-center text-[29px] font-bold leading-tight text-[#5e78e2] sm:text-[34px] lg:text-[54px]"
+        class="text-center text-[30px] font-bold leading-tight text-[#5f69ea] sm:text-[34px] lg:text-[64px] lg:leading-[1.1]"
       >
         Meet Our Team Of Experts
       </h2>
-      <p class="mt-2 text-center text-[11px] text-[#666] lg:text-[20px]">
+      <p class="mt-4 text-center text-[14px] leading-[1.6] text-[#515151] sm:text-[18px] lg:text-[20px]">
         Different talents, one vision, one incredible team
       </p>
 
       <!-- Row 1: first 3 members -->
       <div
-        class="mx-auto mt-10 grid max-w-[1000px] grid-cols-2 justify-items-center gap-x-3 gap-y-10 sm:grid-cols-3 sm:gap-x-5 md:mt-12 md:gap-y-10 lg:gap-x-10"
+        class="mx-auto mt-12 grid max-w-[1000px] grid-cols-2 justify-items-center gap-x-3 gap-y-10 sm:grid-cols-3 sm:gap-x-5 lg:mt-16 lg:gap-x-10"
       >
         @for (member of team.slice(0, 3); track member.name; let index = $index) {
           <article class="flex flex-col items-center text-center">
@@ -287,11 +288,12 @@
                   class="h-full w-full rounded-full bg-[#d2d2d2]"
                 ></div>
               }
+
               <div class="absolute right-[10.5%] top-[5.8%] z-10 h-[38px] w-10">
                 <!-- white pill that grows downward from the notch -->
                 <div
                   aria-hidden="true"
-                  class="absolute left-0 top-0 h-[134px] w-10 origin-top rounded-[20px] bg-white transition-transform duration-700 ease-out motion-reduce:transition-none"
+                  class="absolute left-0 top-0 h-[103px] w-10 origin-top rounded-[20px] bg-white transition-transform duration-700 ease-out motion-reduce:transition-none"
                   [class]="openSocialMenu() === index ? 'scale-y-100' : 'scale-y-0'"
                 ></div>
 
@@ -323,71 +325,58 @@
                   [class.pointer-events-none]="openSocialMenu() !== index"
                 >
                   @for (social of member.socials; track social.name; let i = $index) {
-                    @if (social.url) {
-                      <a
-                        [href]="social.url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        [attr.aria-label]="member.name + ' on ' + social.name"
-                        class="flex h-5 w-5 items-center justify-center rounded-full bg-[#686868] text-white transition-[opacity,transform] duration-500 ease-out hover:scale-110 motion-reduce:transition-none"
-                        [class]="openSocialMenu() === index ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'"
-                        [style.transition-delay.ms]="openSocialMenu() === index ? 300 + i * 150 : 0"
-                      >
-                        @switch (social.name) {
-                          @case ('Facebook') {
-                            <span aria-hidden="true" class="text-[13px] font-bold leading-none">f</span>
+                    @if (social.name !== 'Facebook') {
+                      @if (social.url) {
+                        <a
+                          [href]="social.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          [attr.aria-label]="member.name + ' on ' + social.name"
+                          class="flex h-5 w-5 items-center justify-center rounded-full bg-[#686868] text-white transition-[opacity,transform] duration-500 ease-out hover:scale-110 motion-reduce:transition-none"
+                          [class]="openSocialMenu() === index ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'"
+                          [style.transition-delay.ms]="openSocialMenu() === index ? 300 + i * 150 : 0"
+                        >
+                          @switch (social.name) {
+                            @case ('LinkedIn') {
+                              <span aria-hidden="true" class="text-[9px] font-bold leading-none">in</span>
+                            }
+                            @case ('Instagram') {
+                              <i class="fa-brands fa-instagram text-[13px] leading-none" aria-hidden="true"></i>
+                            }
                           }
-                          @case ('LinkedIn') {
-                            <span aria-hidden="true" class="text-[9px] font-bold leading-none">in</span>
+                        </a>
+                      } @else {
+                        <span
+                          role="img"
+                          [attr.aria-label]="social.name + ' profile link unavailable'"
+                          class="flex h-5 w-5 items-center justify-center rounded-full bg-[#686868] text-white transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none"
+                          [class]="openSocialMenu() === index ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'"
+                          [style.transition-delay.ms]="openSocialMenu() === index ? 300 + i * 150 : 0"
+                        >
+                          @switch (social.name) {
+                            @case ('LinkedIn') {
+                              <span aria-hidden="true" class="text-[9px] font-bold leading-none">in</span>
+                            }
+                            @case ('Instagram') {
+                              <i class="fa-brands fa-instagram text-[13px] leading-none" aria-hidden="true"></i>
+                            }
                           }
-                          @case ('Instagram') {
-                            <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2">
-                              <rect x="3" y="3" width="18" height="18" rx="5" />
-                              <circle cx="12" cy="12" r="4" />
-                              <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none" />
-                            </svg>
-                          }
-                        }
-                      </a>
-                    } @else {
-                      <span
-                        role="img"
-                        [attr.aria-label]="social.name + ' profile link unavailable'"
-                        class="flex h-5 w-5 items-center justify-center rounded-full bg-[#686868] text-white transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none"
-                        [class]="openSocialMenu() === index ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'"
-                        [style.transition-delay.ms]="openSocialMenu() === index ? 300 + i * 150 : 0"
-                      >
-                        @switch (social.name) {
-                          @case ('Facebook') {
-                            <span aria-hidden="true" class="text-[13px] font-bold leading-none">f</span>
-                          }
-                          @case ('LinkedIn') {
-                            <span aria-hidden="true" class="text-[9px] font-bold leading-none">in</span>
-                          }
-                          @case ('Instagram') {
-                            <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2">
-                              <rect x="3" y="3" width="18" height="18" rx="5" />
-                              <circle cx="12" cy="12" r="4" />
-                              <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none" />
-                            </svg>
-                          }
-                        }
-                      </span>
+                        </span>
+                      }
                     }
                   }
                 </div>
               </div>
-
             </div>
-            <h3 class="mt-4 text-[11px] font-normal text-[#444] lg:mt-5 lg:text-[20px]">{{ member.name }}</h3>
-            <p class="mt-1 text-[10px] text-[#666] lg:mt-1.5 lg:text-[18px]">{{ member.role }}</p>
+            <h3 class="mt-4 text-[14px] font-medium leading-tight text-[#444] lg:mt-5 lg:text-[20px]">{{ member.name }}</h3>
+            <p class="mt-1 text-[12px] leading-[1.6] text-[#666] lg:text-[18px]">{{ member.role }}</p>
           </article>
         }
       </div>
 
       <!-- Row 2: remaining members -->
       <div
-        class="mx-auto mt-10 grid max-w-[1000px] grid-cols-2 justify-items-center gap-x-3 gap-y-10 sm:grid-cols-4 sm:gap-x-5 md:gap-y-10 lg:max-w-[1180px] lg:gap-x-8"
+        class="mx-auto mt-10 grid max-w-[1000px] grid-cols-2 justify-items-center gap-x-3 gap-y-10 sm:grid-cols-4 sm:gap-x-5 lg:max-w-[1180px] lg:gap-x-8"
       >
         @for (member of team.slice(3); track member.name; let offset = $index) {
           <article class="flex flex-col items-center text-center">
@@ -414,7 +403,7 @@
               <div class="absolute right-[10.5%] top-[5.8%] z-10 h-[38px] w-10">
                 <div
                   aria-hidden="true"
-                  class="absolute left-0 top-0 h-[134px] w-10 origin-top rounded-[20px] bg-white transition-transform duration-700 ease-out motion-reduce:transition-none"
+                  class="absolute left-0 top-0 h-[103px] w-10 origin-top rounded-[20px] bg-white transition-transform duration-700 ease-out motion-reduce:transition-none"
                   [class]="openSocialMenu() === offset + 3 ? 'scale-y-100' : 'scale-y-0'"
                 ></div>
 
@@ -446,70 +435,58 @@
                   [class.pointer-events-none]="openSocialMenu() !== offset + 3"
                 >
                   @for (social of member.socials; track social.name; let i = $index) {
-                    @if (social.url) {
-                      <a
-                        [href]="social.url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        [attr.aria-label]="member.name + ' on ' + social.name"
-                        class="flex h-5 w-5 items-center justify-center rounded-full bg-[#686868] text-white transition-[opacity,transform] duration-500 ease-out hover:scale-110 motion-reduce:transition-none"
-                        [class]="openSocialMenu() === offset + 3 ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'"
-                        [style.transition-delay.ms]="openSocialMenu() === offset + 3 ? 300 + i * 150 : 0"
-                      >
-                        @switch (social.name) {
-                          @case ('Facebook') {
-                            <span aria-hidden="true" class="text-[13px] font-bold leading-none">f</span>
+                    @if (social.name !== 'Facebook') {
+                      @if (social.url) {
+                        <a
+                          [href]="social.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          [attr.aria-label]="member.name + ' on ' + social.name"
+                          class="flex h-5 w-5 items-center justify-center rounded-full bg-[#686868] text-white transition-[opacity,transform] duration-500 ease-out hover:scale-110 motion-reduce:transition-none"
+                          [class]="openSocialMenu() === offset + 3 ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'"
+                          [style.transition-delay.ms]="openSocialMenu() === offset + 3 ? 300 + i * 150 : 0"
+                        >
+                          @switch (social.name) {
+                            @case ('LinkedIn') {
+                              <span aria-hidden="true" class="text-[9px] font-bold leading-none">in</span>
+                            }
+                            @case ('Instagram') {
+                              <i class="fa-brands fa-instagram text-[13px] leading-none" aria-hidden="true"></i>
+                            }
                           }
-                          @case ('LinkedIn') {
-                            <span aria-hidden="true" class="text-[9px] font-bold leading-none">in</span>
+                        </a>
+                      } @else {
+                        <span
+                          role="img"
+                          [attr.aria-label]="social.name + ' profile link unavailable'"
+                          class="flex h-5 w-5 items-center justify-center rounded-full bg-[#686868] text-white transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none"
+                          [class]="openSocialMenu() === offset + 3 ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'"
+                          [style.transition-delay.ms]="openSocialMenu() === offset + 3 ? 300 + i * 150 : 0"
+                        >
+                          @switch (social.name) {
+                            @case ('LinkedIn') {
+                              <span aria-hidden="true" class="text-[9px] font-bold leading-none">in</span>
+                            }
+                            @case ('Instagram') {
+                              <i class="fa-brands fa-instagram text-[13px] leading-none" aria-hidden="true"></i>
+                            }
                           }
-                          @case ('Instagram') {
-                            <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2">
-                              <rect x="3" y="3" width="18" height="18" rx="5" />
-                              <circle cx="12" cy="12" r="4" />
-                              <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none" />
-                            </svg>
-                          }
-                        }
-                      </a>
-                    } @else {
-                      <span
-                        role="img"
-                        [attr.aria-label]="social.name + ' profile link unavailable'"
-                        class="flex h-5 w-5 items-center justify-center rounded-full bg-[#686868] text-white transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none"
-                        [class]="openSocialMenu() === offset + 3 ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'"
-                        [style.transition-delay.ms]="openSocialMenu() === offset + 3 ? 300 + i * 150 : 0"
-                      >
-                        @switch (social.name) {
-                          @case ('Facebook') {
-                            <span aria-hidden="true" class="text-[13px] font-bold leading-none">f</span>
-                          }
-                          @case ('LinkedIn') {
-                            <span aria-hidden="true" class="text-[9px] font-bold leading-none">in</span>
-                          }
-                          @case ('Instagram') {
-                            <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2">
-                              <rect x="3" y="3" width="18" height="18" rx="5" />
-                              <circle cx="12" cy="12" r="4" />
-                              <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none" />
-                            </svg>
-                          }
-                        }
-                      </span>
+                        </span>
+                      }
                     }
                   }
                 </div>
               </div>
-
             </div>
-            <h3 class="mt-4 text-[11px] font-normal text-[#444] lg:mt-5 lg:text-[20px]">{{ member.name }}</h3>
-            <p class="mt-1 text-[10px] text-[#666] lg:mt-1.5 lg:text-[18px]">{{ member.role }}</p>
+            <h3 class="mt-4 text-[14px] font-medium leading-tight text-[#444] lg:mt-5 lg:text-[20px]">{{ member.name }}</h3>
+            <p class="mt-1 text-[12px] leading-[1.6] text-[#666] lg:text-[18px]">{{ member.role }}</p>
           </article>
         }
       </div>
     </div>
   </section>
-   <!-- Center bottom bar: click => page top-ku scroll -->
+
+  <!-- Center bottom bar: click => page top-ku scroll -->
   <button
     type="button"
     aria-label="Scroll to top"

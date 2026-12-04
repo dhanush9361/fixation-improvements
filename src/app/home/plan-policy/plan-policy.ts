@@ -25,7 +25,7 @@ export class PlanPolicy {
       intro: 'All services are offered based on a project-specific pricing model.',
       boldIntro: 'Pricing depends on factors such as:',
       points: [
-        'Type of service (e-learning content, LMS, digital support)',
+        'Type of service (eLearning content, LMS, digital support)',
         'Project complexity and duration',
         'Level of customization required',
         'A detailed proposal with scope, timelines, and cost breakdown will be shared before project initiation.',

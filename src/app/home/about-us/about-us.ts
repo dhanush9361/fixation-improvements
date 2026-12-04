@@ -32,19 +32,19 @@ export class AboutUs {
   readonly team: TeamMember[] = [
     {
       name: 'Mahalakshmi',
-      role: 'Founder',
+      role: 'Operations Manager',
       image: '/imgcomponent/about-us/mahalakshmi.png',
       socials: this.createSocialLinks(),
     },
     {
       name: 'Savitha Ramalingam',
-      role: 'Founder',
+      role: 'Client Relationship Manager',
       image: '/imgcomponent/about-us/savitha-ramalingam.png',
       socials: this.createSocialLinks(),
     },
     {
       name: 'Singaravelan',
-      role: 'Developer',
+      role: 'Senior Developer',
       image: '/imgcomponent/about-us/singaravelan.png',
       socials: this.createSocialLinks(),
     },
@@ -68,7 +68,7 @@ export class AboutUs {
     },
     {
       name: 'Maheshwari',
-      role: 'Analyst',
+      role: ' QualityAnalyst',
       image: '/imgcomponent/about-us/maheshwari.png',
       socials: this.createSocialLinks(),
     },

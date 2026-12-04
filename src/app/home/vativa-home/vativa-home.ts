@@ -9,8 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-
-
+ 
 type Service = {
   cardTitle: string;
   title: string;
@@ -22,19 +21,27 @@ type Service = {
   cardClass: string;
   panelClass: string;
 };
-
+ 
 type Faq = {
   before: string;
   highlight: string;
   answer: string;
 };
-
+ 
 type Testimonial = {
   quote: string;
   name: string;
   place: string;
+  photo: string;
 };
-
+ 
+// ===== FAQ timing (milliseconds) =====
+const FAQ_READ_TIME = 10000; // overlay illaama questions padikka
+const FAQ_OVERLAY_TIME = 3000; // ovvoru overlay-um nikkura neram
+ 
+// ===== Testimonial timing (milliseconds) =====
+const TESTIMONIAL_READ_TIME = 15000; // ovvoru slide-um padikka neram
+ 
 @Component({
   selector: 'app-vativa-home',
   imports: [NgOptimizedImage, RouterLink],
@@ -42,27 +49,27 @@ type Testimonial = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VativaHome implements AfterViewInit, OnDestroy {
-  
-
   // ===== Services =====
   readonly servicePanelOpen = signal(false);
   readonly selectedServiceIndex = signal(2);
   private wheelLocked = false;
   readonly serviceColors = signal<string[]>([]);
-
+ 
   // ===== Testimonials =====
   readonly tIndex = signal(0);
   readonly tAnimate = signal(true);
   private testimonialInterval: ReturnType<typeof setInterval> | undefined;
-
+  private readonly testimonialSection = viewChild.required<ElementRef<HTMLElement>>('testimonialSection');
+  private testimonialObserver: IntersectionObserver | undefined;
+ 
   // ===== FAQ =====
-    readonly faqSet = signal(1); // 0 = cards 1-3, 1 = cards 4-6
+  readonly faqSet = signal(0); // 0 = cards 1-3, 1 = cards 4-6
   readonly faqPos = signal(-1); // highlight aagura card (0-5), -1 = none
-    private faqVisible = false;
+  private faqVisible = false;
   private readonly faqSection = viewChild.required<ElementRef<HTMLElement>>('faqSection');
   private faqObserver: IntersectionObserver | undefined;
-  private faqAnimationInterval: ReturnType<typeof setInterval> | undefined;
-
+  private faqTimeout: ReturnType<typeof setTimeout> | undefined;
+ 
   readonly services: Service[] = [
     {
       cardTitle: 'Video & Stimulation',
@@ -113,119 +120,139 @@ export class VativaHome implements AfterViewInit, OnDestroy {
       panelClass: 'bg-[#f6c757] text-[#333]',
     },
     {
-      cardTitle: 'E-Learning Services',
-      title: 'E - Learning Services',
-      tab: 'E-Learning Services',
+      cardTitle: 'eLearning Services',
+      title: 'eLearning Services',
+      tab: 'eLearning Services',
       description:
-        'Vativa excels in creating interactive e-learning modules and courses. Leveraging cutting-edge technology and instructional design principles, they develop engaging online learning experiences that cater to diverse audiences and facilitate effective knowledge transfer in a digital environment.',
+        'Vativa excels in creating interactive eLearning modules and courses. Leveraging cutting-edge technology and instructional design principles, they develop engaging online learning experiences that cater to diverse audiences and facilitate effective knowledge transfer in a digital environment.',
       image: '/imgcomponent/vativa-home/e-learning.png',
       panelImage: '/imgcomponent/vativa-home/E-learn.png',
-      imageAlt: 'E-learning courses displayed on a laptop with learning resources',
+      imageAlt: 'eLearning courses displayed on a laptop with learning resources',
       cardClass: 'bg-[#ea4957]',
       panelClass: 'bg-[#eb6e8e] text-white',
     },
   ];
-
+ 
   // panel-la tabs top → bottom order
   readonly tabOrder = [2, 3, 4, 1, 0];
-
+ 
   readonly testimonials: Testimonial[] = [
     {
       quote:
         '“Vativahub Team Integrated The Activities And Videos Into Our Training Modules – It Made Our 150+ Learning Units More Interactive And Effective.”',
       name: 'Barry Standfield',
       place: 'Australia',
+      photo: '/imgcomponent/vativa-home/Barry%20Standfield.png',
     },
     {
       quote:
         '“Vativahub Streamlined Our Digital Marketing Process And Delivered Exactly What We Needed, Quickly And Effectively.”',
       name: 'Jeff Quiane',
       place: 'America',
+      photo: '/imgcomponent/vativa-home/Jeff%20Quiane.png',
     },
     {
       quote:
         '“Vativahub Team Is Great, Will Use Again” "Instructions Were Very Clear. Hope To Work With You In Future. Thank You- Ian,"',
       name: 'Ian',
       place: 'United States (US)',
+      photo: '/imgcomponent/vativa-home/Ian.png',
     },
     {
       quote:
         '“Thank You Vativahub For The Content Development Work. Your Quality Of Work And Communication Was Top Notch And Would Reach Out To You For Additional Projects. This Is Very Helpful 😊”',
       name: 'Manprit',
       place: 'Australia',
+      photo: '/imgcomponent/vativa-home/Manprit.png',
     },
     {
       quote:
         '“I Was Nervous About Moving My Classes Online. The Team Made It Feel Less Like A Business Deal And More Like A Partnership. They Walked With Me, Step By Step.”',
       name: 'Tamil Selvi',
       place: 'India',
+      photo: '/imgcomponent/vativa-home/Tamil%20Selvi.png',
     },
     {
       quote:
         '“Vativahub Team Did A Very Good Job In Creating A 40 Minute Learning Unit With Articulate Rise And We Are Looking Forward To Also Work On New Projects In The Future.”',
       name: 'Oliver Schneewind',
       place: 'Germany',
+      photo: '/imgcomponent/vativa-home/Oliver%20Schneewind.png',
     },
   ];
-
+ 
   // loop seamless-ah irukka mudhal 2 testimonials-ah kadaisila clone pannirukkom
   readonly testimonialLoop: Testimonial[] = [...this.testimonials, ...this.testimonials.slice(0, 2)];
-
+ 
   readonly faqCards: Faq[] = [
-    { before: 'Can I integrate the', highlight: 'LMS with other systems?', answer: 'Absolutely' },
-    { before: 'Can learners receive', highlight: 'certificates after completing courses?', answer: 'Of course' },
-    { before: 'Is the LMS suitable for', highlight: 'organizations of different sizes?', answer: 'Definitely' },
+    // PAGE 1 - mudhalla varum (▶ right side)
     { before: 'Can I access', highlight: 'the LMS from any device?', answer: 'Yep' },
     { before: 'Can I', highlight: 'create and manage online courses?', answer: 'Definitely' },
     { before: 'Does the LMS support', highlight: 'learner progress tracking?', answer: 'For Sure' },
+ 
+    // PAGE 2 - loop inga varumbodhu (◀ left side)
+    { before: 'Can I integrate the', highlight: 'LMS with other systems?', answer: 'Absolutely' },
+    { before: 'Can learners receive', highlight: 'certificates after completing courses?', answer: 'Of course' },
+    { before: 'Is the LMS suitable for', highlight: 'organizations of different sizes?', answer: 'Definitely' },
   ];
-
+ 
   ngAfterViewInit(): void {
     this.loadServiceColors();
-
+ 
     if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
-
-    this.testimonialInterval = setInterval(() => this.advanceTestimonial(), 2600);
-
+ 
     if (typeof IntersectionObserver === 'undefined') {
       return;
     }
-
-       this.faqObserver = new IntersectionObserver(([entry]) => {
+ 
+    // section screen-la therinja apram dhaan testimonial loop start aagum
+    this.testimonialObserver = new IntersectionObserver(([entry]) => {
       if (!entry) {
         return;
       }
-
+ 
+      if (entry.intersectionRatio >= 0.4 && this.testimonialInterval === undefined) {
+        this.testimonialInterval = setInterval(
+          () => this.advanceTestimonial(),
+          TESTIMONIAL_READ_TIME,
+        );
+      } else if (!entry.isIntersecting) {
+        this.stopTestimonialTimer();
+      }
+    }, { threshold: [0, 0.4] });
+ 
+    this.testimonialObserver.observe(this.testimonialSection().nativeElement);
+ 
+    this.faqObserver = new IntersectionObserver(([entry]) => {
+      if (!entry) {
+        return;
+      }
+ 
       if (entry.intersectionRatio >= 0.35 && !this.faqVisible) {
         this.faqVisible = true;
-            this.showFaq(3); // 3 = "Yep" card
-        this.startFaqTimer();
+        this.showFaqPage(0); // mudhalla questions mattum
       } else if (!entry.isIntersecting) {
         this.resetFaq();
       }
     }, { threshold: [0, 0.35] });
-
+ 
     this.faqObserver.observe(this.faqSection().nativeElement);
   }
-
+ 
   ngOnDestroy(): void {
     this.faqObserver?.disconnect();
-        this.stopFaqTimer();
-    if (this.testimonialInterval !== undefined) {
-      clearInterval(this.testimonialInterval);
-    }
+    this.stopFaqTimer();
+    this.testimonialObserver?.disconnect();
+    this.stopTestimonialTimer();
   }
-
  
-
   // ===== Services =====
   selectService(index: number): void {
     this.selectedServiceIndex.set(index);
   }
-  
-
+ 
   onCardClick(index: number): void {
     if (index === this.selectedServiceIndex()) {
       this.servicePanelOpen.set(true);
@@ -233,29 +260,31 @@ export class VativaHome implements AfterViewInit, OnDestroy {
       this.selectedServiceIndex.set(index);
     }
   }
-
+ 
   closeServicePanel(): void {
     this.servicePanelOpen.set(false);
   }
-// ===== Page =====
-scrollToTop(): void {
-  if (typeof window === 'undefined') {
-    return;
+ 
+  // ===== Page =====
+  scrollToTop(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+ 
   openServicePanel(): void {
     this.servicePanelOpen.set(true);
   }
-
+ 
   tabOffset(index: number): number {
     return this.tabOrder.indexOf(index) - this.tabOrder.indexOf(this.selectedServiceIndex());
   }
-
+ 
   private tabLength(index: number): number {
-    return this.services[index].tab.length * 7.4;
+    return this.services[index].title.length * 7.4;
   }
-
+ 
   private tabShift(index: number): number {
     const from = this.tabOrder.indexOf(this.selectedServiceIndex());
     const to = this.tabOrder.indexOf(index);
@@ -270,25 +299,25 @@ scrollToTop(): void {
     }
     return dir * dist;
   }
-
+ 
   tabY(index: number): number {
-  // active tab = panel centre (top-1/2); mathadhu neighbour-ah shift mattum
-  return this.tabShift(index);
-}
-
+    // active tab = panel centre (top-1/2); mathadhu neighbour-ah shift mattum
+    return this.tabShift(index);
+  }
+ 
   serviceCardOffset(index: number): number {
     const total = this.services.length;
     let offset = index - this.selectedServiceIndex();
-
+ 
     if (offset > Math.floor(total / 2)) {
       offset -= total;
     } else if (offset < -Math.floor(total / 2)) {
       offset += total;
     }
-
+ 
     return offset;
   }
-
+ 
   serviceCardTransform(index: number): string {
     const offset = this.serviceCardOffset(index);
     const abs = Math.abs(offset);
@@ -296,17 +325,17 @@ scrollToTop(): void {
     const scale = abs === 0 ? 1 : abs === 1 ? 0.8 : 0.58;
     return `translateX(${x}%) scale(${scale})`;
   }
-
+ 
   serviceCardZIndex(index: number): number {
     return 10 - Math.abs(this.serviceCardOffset(index));
   }
-
+ 
   // image-oda left-edge color-ah eduthu card/panel background-ah set pannum
   private loadServiceColors(): void {
     if (typeof window === 'undefined') {
       return;
     }
-
+ 
     this.services.forEach((service, i) => {
       const img = new Image();
       img.onload = () => {
@@ -331,134 +360,157 @@ scrollToTop(): void {
       img.src = service.image;
     });
   }
-
-    // mouse scroll pannina panel/tab move aagum
+ 
+  // mouse scroll pannina panel/tab move aagum
   onPanelWheel(event: WheelEvent): void {
     if (!this.servicePanelOpen()) {
       return;
     }
-
+ 
     const pos = this.tabOrder.indexOf(this.selectedServiceIndex());
     const next = pos + (event.deltaY > 0 ? 1 : -1);
-
+ 
     if (next < 0 || next >= this.tabOrder.length) {
       return;
     }
-
+ 
     event.preventDefault();
-
+ 
     if (this.wheelLocked || Math.abs(event.deltaY) < 8) {
       return;
     }
-
+ 
     this.wheelLocked = true;
     this.selectedServiceIndex.set(this.tabOrder[next]);
     setTimeout(() => (this.wheelLocked = false), 800);
   }
-
+ 
   // carousel-la left/right scroll (trackpad swipe / shift + wheel) panna card maarum
-    
   private justDragged = false;
   dragStartX: number | null = null;
-
+ 
   /** Trackpad / shift+wheel left-right */
   onCarouselWheel(event: WheelEvent): void {
     // Vertical scroll-na page scroll aaga vidanum
     if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 8) return;
-
+ 
     event.preventDefault();
     if (this.wheelLocked) return;
-
+ 
     this.wheelLocked = true;
     setTimeout(() => (this.wheelLocked = false), 700); // card animation (duration-700) mudiyura varai
-
+ 
     this.stepService(event.deltaX > 0 ? 1 : -1);
   }
-
+ 
   /** Mouse drag / touch swipe */
   onCarouselPointerDown(event: PointerEvent): void {
     this.dragStartX = event.clientX;
   }
-
+ 
   onCarouselPointerUp(event: PointerEvent): void {
     if (this.dragStartX === null) return;
     const dx = event.clientX - this.dragStartX;
     this.dragStartX = null;
-
+ 
     if (Math.abs(dx) > 50) {
       this.justDragged = true; // drag-ku aprm card click aagi panel open aagama irukka
       setTimeout(() => (this.justDragged = false), 0);
       this.stepService(dx < 0 ? 1 : -1);
     }
   }
-
+ 
   private stepService(direction: 1 | -1): void {
     const next = this.selectedServiceIndex() + direction;
     if (next < 0 || next >= this.services.length) return;
     this.selectService(next);
   }
+ 
   // ===== Testimonials =====
+  private stopTestimonialTimer(): void {
+    if (this.testimonialInterval !== undefined) {
+      clearInterval(this.testimonialInterval);
+      this.testimonialInterval = undefined;
+    }
+  }
+ 
   private advanceTestimonial(): void {
     const n = this.testimonials.length;
     this.tAnimate.set(true);
     this.tIndex.update((i) => i + 1);
-
+ 
     if (this.tIndex() === n) {
       // clone-ku vandhutom; animation mudinja piragu animation illaama 0-ku maarum
       setTimeout(() => {
         this.tAnimate.set(false);
         this.tIndex.set(0);
-      }, 950);
+      }, 1550);
     }
   }
-
-   // ===== FAQ =====
+ 
+  // ===== FAQ =====
   toggleFaqSet(): void {
     const nextSet = this.faqSet() === 0 ? 1 : 0;
-
+ 
     if (!this.faqVisible) {
       this.faqSet.set(nextSet);
       this.faqPos.set(-1);
       return;
     }
-
-    // andha page-oda first card-la irundhu start
-    this.showFaq(nextSet * 3);
-    this.startFaqTimer();
+ 
+    this.showFaqPage(nextSet);
   }
-
+ 
   hoverFaq(index: number): void {
     this.stopFaqTimer();
     this.faqPos.set(index);
   }
-
+ 
   leaveFaq(): void {
     if (this.faqVisible) {
-      this.startFaqTimer();
+      this.startFaqTimer(this.faqPos() === -1 ? FAQ_READ_TIME : FAQ_OVERLAY_TIME);
     } else {
       this.faqPos.set(-1);
     }
   }
-
-  private showFaq(index: number): void {
-    this.faqPos.set(index);
-    this.faqSet.set(index < 3 ? 0 : 1);
+ 
+  // pudhu page: overlay illaama 3 questions kaattum
+  private showFaqPage(set: number): void {
+    this.faqSet.set(set);
+    this.faqPos.set(-1);
+    this.startFaqTimer(FAQ_READ_TIME);
   }
-
-  private startFaqTimer(): void {
-    this.stopFaqTimer();
-    this.faqAnimationInterval = setInterval(() => {
-      this.showFaq((this.faqPos() + 1) % this.faqCards.length);
-    }, 2000);
-  }
-
-  private stopFaqTimer(): void {
-    if (this.faqAnimationInterval !== undefined) {
-      clearInterval(this.faqAnimationInterval);
-      this.faqAnimationInterval = undefined;
+ 
+  private nextFaqStep(): void {
+    const first = this.faqSet() * 3;
+    const pos = this.faqPos();
+ 
+    if (pos === -1) {
+      // padichu mudinjadhum mudhal card overlay
+      this.faqPos.set(first);
+      this.startFaqTimer(FAQ_OVERLAY_TIME);
+    } else if (pos < first + 2) {
+      // aduthadhu aduthadhu
+      this.faqPos.set(pos + 1);
+      this.startFaqTimer(FAQ_OVERLAY_TIME);
+    } else {
+      // 3 cards mudinjadhu, aduthha page
+      this.showFaqPage(this.faqSet() === 0 ? 1 : 0);
     }
   }
-
+ 
+  private startFaqTimer(delay: number): void {
+    this.stopFaqTimer();
+    this.faqTimeout = setTimeout(() => this.nextFaqStep(), delay);
+  }
+ 
+  private stopFaqTimer(): void {
+    if (this.faqTimeout !== undefined) {
+      clearTimeout(this.faqTimeout);
+      this.faqTimeout = undefined;
+    }
+  }
+ 
   private resetFaq(): void {
     this.faqVisible = false;
     this.stopFaqTimer();

@@ -2,6 +2,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpInterceptorFn, HttpParams } from '@angular/common/http';
 import { EMPTY, map, Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import type { PackagePurchasePayload } from './package.service';
+import type { SignupAccount } from './pending-signup.service';
 import { TokenStorageService } from './token-storage.service';
 import { catchError, throwError } from 'rxjs';
 import { Router } from '@angular/router';
@@ -370,6 +372,16 @@ export class AuthService {
     acceptTerms: boolean;
   }): Observable<unknown> {
     return this.http.post(`${this.apiUrl}/signup`, account);
+  }
+
+  /** Checks the signup form on the server without creating the account. */
+  validateSignup(account: SignupAccount): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/signup/validate`, account);
+  }
+
+  /** Pays for the plan and creates the account in one step; nothing is created if payment fails. */
+  registerWithPlan(signup: SignupAccount, payment: PackagePurchasePayload): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/signup/with-plan`, { signup, payment });
   }
 
   sendForgotPassword(email: string): Observable<unknown> {

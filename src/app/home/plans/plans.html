@@ -19,7 +19,7 @@
         <button
           type="button"
           (click)="selectBilling('monthly')"
-          [ngClass]="selectedBilling === 'monthly'
+          [ngClass]="selectedBilling() === 'monthly'
             ? 'bg-[#7185e8] text-white'
             : 'bg-transparent text-[#7185e8]'"
           class="min-w-[150px] rounded-full px-8 py-[14px] text-[16px] font-medium transition-all duration-300"
@@ -30,7 +30,7 @@
         <button
           type="button"
           (click)="selectBilling('yearly')"
-          [ngClass]="selectedBilling === 'yearly'
+          [ngClass]="selectedBilling() === 'yearly'
             ? 'bg-[#7185e8] text-white'
             : 'bg-transparent text-[#7185e8]'"
           class="min-w-[150px] rounded-full px-8 py-[14px] text-[16px] font-medium transition-all duration-300"
@@ -42,19 +42,19 @@
 
     </div>
 
-    @if (loading) {
+    @if (loading()) {
   <p class="mt-8 text-center text-[#7185e8]">
     Loading plans...
   </p>
 }
 
-@if (errorMessage) {
+@if (errorMessage()) {
   <p class="mt-8 text-center text-red-500">
-    {{ errorMessage }}
+    {{ errorMessage() }}
   </p>
 }
 
-@if (!loading && !errorMessage && plans.length === 0) {
+@if (!loading() && !errorMessage() && plans().length === 0) {
   <p class="mt-8 text-center text-[#7185e8]">
     No plans available for this billing cycle.
   </p>
@@ -62,10 +62,10 @@
 
   
 <!-- PLAN CARDS -->
-@if (!loading && !errorMessage && plans.length > 0) {
+@if (!loading() && !errorMessage() && plans().length > 0) {
   <div class="mt-8 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3 xl:gap-7">
 
-    @for (plan of plans; track plan.id) {
+    @for (plan of plans(); track plan.id) {
       <article
         [ngClass]="plan.highlighted
           ? 'bg-[#7185e8] text-white'
@@ -130,13 +130,13 @@
 
 
     <!-- SELECTED PLAN MESSAGE -->
-    @if (selectedPlan) {
+    @if (buyMessage()) {
 
       <p
         class="mt-5 text-center text-sm font-medium text-[#7185e8]"
-        aria-live="polite"
+        role="alert"
       >
-        {{ selectedPlan }} selected.
+        {{ buyMessage() }}
       </p>
 
     }

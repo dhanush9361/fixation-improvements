@@ -37,6 +37,15 @@
               <h2 class="text-[28px] font-bold leading-tight text-[#383838]">Create your account</h2>
               <p class="mt-4 text-[13px] text-[#343434]">Fill in the details below to get started</p>
 
+              <!-- Plan picked on the website -->
+              @if (chosenPlan(); as plan) {
+                <p class="mt-3 rounded-md bg-[#eaf7f9] px-3 py-2 text-xs text-[#2a6b73]" role="status">
+                  Selected plan: <b>{{ plan.name }}</b> (${{ plan.price }}, {{ plan.billingCycle }}). Your account is created after payment.
+                </p>
+              } @else if (planError()) {
+                <p class="mt-3 text-xs text-red-600" role="alert">{{ planError() }}</p>
+              }
+
               <!-- Invite status banner -->
               @if (inviteLoading()) {
                 <p class="mt-3 text-xs text-[#666]" role="status">Checking your invite…</p>
@@ -242,6 +251,7 @@
 
             <div class="mt-10 text-center">
               <button type="submit" [disabled]="loggingIn()" [attr.aria-busy]="loggingIn()" class="h-11 min-w-[190px] cursor-pointer rounded-full border border-transparent bg-white px-8 text-sm text-[#333] transition-all duration-300 ease-out enabled:hover:border-[#7fb9c7] enabled:hover:bg-[#4694A4] enabled:hover:text-[#f4fbfc] enabled:hover:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] enabled:focus-visible:border-[#7fb9c7] enabled:focus-visible:bg-[#4694A4] enabled:focus-visible:text-[#f4fbfc] enabled:focus-visible:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50">{{ loggingIn() ? 'Logging…' : 'Login' }}</button>
+              @if (signupCompleted()) { <p class="mt-3 text-xs text-emerald-700" role="status">Account created successfully. You can now log in.</p> }
               @if (loginError()) { <p class="mt-3 text-xs text-red-600" role="alert">{{ loginError() }}</p> }
               <p class="mt-7 text-xs text-[#333]">Don't have an account? <button type="button" class="cursor-pointer text-[#41ACC0CC] hover:underline" (click)="scrollTo('signup')">Sign up</button></p>
             </div>

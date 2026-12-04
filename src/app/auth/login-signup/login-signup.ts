@@ -20,6 +20,9 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { TimeoutError, finalize, timeout } from 'rxjs';
 import { AuthService, TwoFactorChallenge } from '../../services/auth';
+import { CheckoutService } from '../../services/checkout.service';
+import { PackageRecord, PackageService } from '../../services/package.service';
+import { PendingSignupService } from '../../services/pending-signup.service';
 import { homeRouteFor } from '../../guards/role.guard';
 import { InviteService, getInviteErrorMessage } from '../../services/invite.service';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
@@ -73,6 +76,11 @@ type SignupField =
   | 'acceptTerms';
 
 type SectionId = 'signup' | 'login' | 'forgot';
+
+/** Logged-in company admin (inside the dashboard). */
+const PAYMENT_PATH = '/admin-dashboard/subscription/payment';
+/** New visitor: standalone page, no dashboard, account not created yet. */
+const SIGNUP_PAYMENT_PATH = '/signup/payment';
 
 const REQUIRED_MESSAGES: Readonly<Record<SignupField, string>> = {
   firstName: 'First Name is required.',
@@ -172,6 +180,9 @@ export class LoginSignup {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly inviteService = inject(InviteService);
+  private readonly packagesApi = inject(PackageService);
+  private readonly checkout = inject(CheckoutService);
+  private readonly pendingSignup = inject(PendingSignupService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
   private cooldownTimer: ReturnType<typeof setInterval> | undefined;
@@ -209,6 +220,11 @@ export class LoginSignup {
   protected readonly forgotError = signal('');
   protected readonly forgotSubmitted = signal(false);
   protected readonly resendCooldown = signal(0);
+
+  /* ---- Website "Buy Plan" (?plan=ID): after signup / login the user goes to Payment ---- */
+  private readonly planId = signal<number | null>(null);
+  protected readonly chosenPlan = signal<PackageRecord | null>(null);
+  protected readonly planError = signal('');
 
   /* ---- Invite-signup state ---- */
   protected readonly inviteToken = signal<string | null>(null);
@@ -438,14 +454,26 @@ export class LoginSignup {
       return;
     }
 
-    this.auth
-      .register({ ...payload, email: value.email.trim().toLowerCase() })
+    const account = { ...payload, email: value.email.trim().toLowerCase() };
+    const planId = this.planId();
+    // With a plan: only check the details now. The account is created on the Payment page.
+    const request =
+      planId === null ? this.auth.register(account) : this.auth.validateSignup(account);
+    request
       .pipe(
         finalize(() => this.submitting.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => this.onSignupSuccess(),
+        next: () => {
+          if (planId === null) {
+            this.onSignupSuccess();
+            return;
+          }
+          this.pendingSignup.pending.set({ account, planId });
+          this.checkout.start(planId);
+          void this.router.navigate([SIGNUP_PAYMENT_PATH]);
+        },
         error: (error: HttpErrorResponse) => this.onRegisterError(error),
       });
   }
@@ -464,6 +492,16 @@ export class LoginSignup {
     }
 
     this.signupError.set(safeServerMessage(error, 'Account creation failed. Please try again.'));
+  }
+
+  private goAfterLogin(user: Parameters<typeof homeRouteFor>[0] & { companyAdmin?: boolean }): void {
+    const planId = this.planId();
+    if (planId !== null && user?.companyAdmin) {
+      this.checkout.start(planId);
+      void this.router.navigate([PAYMENT_PATH]);
+      return;
+    }
+    void this.router.navigate([homeRouteFor(user)]);
   }
 
   private onSignupSuccess(): void {
@@ -490,10 +528,39 @@ export class LoginSignup {
       return;
     }
 
+    const planId = Number(params.get('plan'));
+    this.loadChosenPlan(planId);
+    // Came back from Payment: keep what was typed.
+    const pending = this.pendingSignup.pending();
+    if (pending && pending.planId === planId) this.signupForm.patchValue(pending.account);
+    if (params.get('registered')) this.signupCompleted.set(true);
+
     const view = params.get('view');
     if (view === 'login' || view === 'forgot') {
       requestAnimationFrame(() => this.scrollTo(view, 'auto'));
     }
+  }
+
+  /** Reads the plan picked on the website. Only a published plan is kept. */
+  private loadChosenPlan(id: number): void {
+    if (!Number.isInteger(id) || id <= 0) return;
+    this.planId.set(id);
+
+    this.packagesApi
+      .listPublicPlans()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (plans) => {
+          const plan = plans.find((item) => item.id === id) ?? null;
+          this.chosenPlan.set(plan);
+          if (!plan) {
+            this.planId.set(null);
+            this.planError.set('The selected plan is no longer available.');
+          }
+        },
+        // Keep the id: the Payment page loads and checks the plan again.
+        error: () => this.chosenPlan.set(null),
+      });
   }
 
   /** Fetches invite details, locks the email field and shows the role banner. */
@@ -567,7 +634,7 @@ export class LoginSignup {
             if (outcome.challenge.method === 'EMAIL') this.startOtpCooldown();
             return;
           }
-          void this.router.navigate([homeRouteFor(outcome.user)]);
+          this.goAfterLogin(outcome.user);
         },
         error: (error: HttpErrorResponse) => this.loginError.set(this.toLoginMessage(error)),
       });
@@ -607,7 +674,7 @@ export class LoginSignup {
       .subscribe({
         next: ({ user }) => {
           this.leaveTwoFactor();
-          void this.router.navigate([homeRouteFor(user)]);
+          this.goAfterLogin(user);
         },
         error: (error: HttpErrorResponse) => this.handleOtpError(error),
       });

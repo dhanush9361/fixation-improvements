@@ -1,4 +1,4 @@
-  <header class="relative z-20 mx-auto flex max-w-[1440px] items-center justify-between gap-5 px-5 py-5 lg:px-12">
+<header class="relative z-20 mx-auto flex max-w-[1440px] items-center justify-between gap-5 px-5 py-5 lg:px-12">
     <a class="flex shrink-0 items-center gap-2" routerLink="/vativa-home" aria-label="VativaHub home">
       <img
         ngSrc="/imgcomponent/Vativa logo.png"
@@ -17,9 +17,9 @@
       class="hidden items-center gap-1 rounded-full bg-[#f5f5f5] px-4 py-2 text-[13px] text-[#686868] md:flex"
       aria-label="Main navigation"
     >
-      <a class="rounded-full px-5 py-2 transition-colors hover:text-[#405edb]" routerLink="/vativa-home" routerLinkActive="text-[#6279e7]">Home</a>
+      <a class="rounded-full px-5 py-2 transition-colors hover:text-[#405edb]" routerLink="/vativa-home" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="text-[#6279e7]">Home</a>
       <a class="rounded-full px-5 py-2 transition-colors hover:text-[#6279e7]" routerLink="/about-us" routerLinkActive="text-[#6279e7]">About Us</a>
-      <a class="rounded-full px-5 py-2 transition-colors hover:text-[#6279e7]" routerLink="/vativa-home" fragment="services">Our Service</a>
+      <a class="rounded-full px-5 py-2 transition-colors hover:text-[#6279e7]" routerLink="/vativa-home/services" routerLinkActive="text-[#6279e7]" (click)="$any($event.target).ownerDocument.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })">Our Service</a>
       <a class="rounded-full px-5 py-2 transition-colors hover:text-[#6279e7]" routerLink="/plans" routerLinkActive="text-[#6279e7]">Plans</a>
       <a class="rounded-full px-5 py-2 transition-colors hover:text-[#6279e7]" routerLink="/contact-us" routerLinkActive="text-[#6279e7]">Contact Us</a>
     </nav>
@@ -71,9 +71,9 @@
         class="absolute inset-x-5 top-full flex flex-col gap-1 rounded-2xl border border-[#ededed] bg-white p-3 text-sm shadow-lg md:hidden"
         aria-label="Mobile navigation"
       >
-        <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/vativa-home" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">Home</a>
+        <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/vativa-home" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">Home</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/about-us" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">About Us</a>
-        <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/vativa-home" fragment="services" (click)="closeMenu()">Our Service</a>
+        <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/vativa-home/services" routerLinkActive="text-[#4f62c8]" (click)="$any($event.target).ownerDocument.getElementById('services')?.scrollIntoView({ behavior: 'smooth' }); closeMenu()">Our Service</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/plans" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">Plans</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/contact-us" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">Contact Us</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/auth" [queryParams]="{ view: 'login' }" (click)="closeMenu()">Login</a>
