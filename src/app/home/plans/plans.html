@@ -1,5 +1,4 @@
-
-<main class="min-h-screen w-full overflow-hidden rounded-[24px] bg-white font-sans text-[#555555]">
+<main class="min-h-screen w-full overflow-clip rounded-[24px] bg-white font-sans text-[#555555]">
 
   
 
@@ -7,39 +6,30 @@
 <section class="mx-auto w-full max-w-[1600px] px-[3.4%] pb-16 pt-7">
 
     <!-- TITLE -->
-    <h1 class="text-center text-[36px] font-bold leading-tight text-[#7185e8] sm:text-[46px] md:text-[54px] lg:text-[56px]">
+    <h1 class="plan-title text-center text-[28px] font-bold leading-tight text-[#7185e8] sm:text-[36px] md:text-[42px]">
       Choose Your Perfect Plan
     </h1>
 
-    <!-- MONTHLY / YEARLY TOGGLE -->
-    <div class="mt-9 flex justify-center">
+    <!-- MONTHLY / YEARLY TOGGLE (sliding pill) -->
+    <div class="plan-toggle mt-6 flex justify-center">
+      <div class="relative grid grid-cols-2 rounded-full bg-[#f5f5f5] p-1">
+        <span
+          aria-hidden="true"
+          class="toggle-pill absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-[#7185e8]"
+        ></span>
 
-      <div class="flex items-center rounded-full bg-[#f5f5f5] p-1">
-
-        <button
-          type="button"
-          (click)="selectBilling('monthly')"
-          [ngClass]="selectedBilling() === 'monthly'
-            ? 'bg-[#7185e8] text-white'
-            : 'bg-transparent text-[#7185e8]'"
-          class="min-w-[150px] rounded-full px-8 py-[14px] text-[16px] font-medium transition-all duration-300"
-        >
-          Monthly
-        </button>
-
-        <button
-          type="button"
-          (click)="selectBilling('yearly')"
-          [ngClass]="selectedBilling() === 'yearly'
-            ? 'bg-[#7185e8] text-white'
-            : 'bg-transparent text-[#7185e8]'"
-          class="min-w-[150px] rounded-full px-8 py-[14px] text-[16px] font-medium transition-all duration-300"
-        >
-          Yearly
-        </button>
-
+        @for (type of ['monthly', 'yearly']; track type) {
+          <button
+            type="button"
+            (click)="selectBilling($any(type))"
+            [attr.aria-pressed]="selectedBilling() === type"
+            [ngClass]="selectedBilling() === type ? 'text-white' : 'text-[#7185e8]'"
+            class="toggle-btn relative min-w-[115px] cursor-pointer rounded-full px-6 py-2.5 text-[14px] font-medium capitalize"
+          >
+            <span class="toggle-label">{{ type }}</span>
+          </button>
+        }
       </div>
-
     </div>
 
     @if (loading()) {
@@ -63,36 +53,37 @@
   
 <!-- PLAN CARDS -->
 @if (!loading() && !errorMessage() && plans().length > 0) {
-  <div class="mt-8 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3 xl:gap-7">
+  <div class="mx-auto mt-8 flex max-w-[920px] flex-wrap items-stretch justify-center gap-5">
 
     @for (plan of plans(); track plan.id) {
+      <div class="plan-wrap w-full sm:w-[290px]">
       <article
         [ngClass]="plan.highlighted
           ? 'bg-[#7185e8] text-white'
           : 'bg-[#f6f6f6] text-[#555555]'"
-        class="flex min-h-[590px] flex-col rounded-[28px] px-8 pb-5 pt-9 transition-all duration-300 sm:px-10"
+        class="plan-card flex h-full min-w-0 flex-col rounded-[22px] px-5 pb-5 pt-6"
       >
         <h2
           [ngClass]="plan.highlighted ? 'text-white' : 'text-[#7185e8]'"
-          class="text-center text-[24px] font-semibold sm:text-[26px]"
+          class="text-center text-[19px] font-semibold"
         >
           {{ plan.name }}
         </h2>
 
-        <p class="mt-2 text-center text-[52px] font-bold leading-tight sm:text-[56px]">
+        <p class="mt-1 break-words text-center text-[34px] font-bold leading-tight">
           ${{ plan.price }}
         </p>
 
         <p
           [ngClass]="plan.highlighted ? 'text-white' : 'text-[#7185e8]'"
-          class="mt-1 min-h-[25px] text-center text-[12px]"
+          class="mt-1 min-h-[18px] break-words text-center text-[12px]"
         >
           {{ plan.description }}
         </p>
 
-        <div class="mt-7 max-h-[290px] min-h-[260px] flex-1 space-y-4 overflow-y-auto pr-2">
-          @for (feature of plan.features; track feature) {
-            <div class="flex items-start gap-3">
+        <div class="mt-4 h-[210px] space-y-2.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
+          @for (feature of plan.features; track $index) {
+            <div class="plan-feature flex items-start gap-2.5">
               <span
                 [ngClass]="plan.highlighted ? 'bg-white' : 'bg-[#555555]'"
                 class="mt-[3px] flex h-[13px] w-[13px] shrink-0 items-center justify-center rounded-full"
@@ -104,12 +95,13 @@
                   fill="none"
                   stroke="currentColor"
                   stroke-width="3"
+                  aria-hidden="true"
                 >
                   <path d="m5 12 4 4L19 6" />
                 </svg>
               </span>
 
-              <p class="text-[14px] leading-[1.7]">
+              <p class="text-[13px] leading-[1.5]">
                 {{ feature }}
               </p>
             </div>
@@ -119,11 +111,12 @@
         <button
           type="button"
           (click)="buyPlan(plan)"
-          class="mt-5 min-h-[42px] w-full rounded-full bg-white px-6 text-[12px] font-medium text-[#7185e8] transition hover:bg-[#eeeeee] sm:mx-auto sm:w-[145px]"
+          class="mx-auto mt-4 min-h-[38px] w-[135px] cursor-pointer rounded-full bg-white text-[12px] font-medium text-[#7185e8] shadow-sm transition duration-200 hover:scale-105 hover:shadow-md active:scale-95"
         >
           Buy Plan
         </button>
       </article>
+      </div>
     }
   </div>
 }
@@ -143,17 +136,30 @@
 
 
     <!-- ANNUAL SUBSCRIPTION / QR -->
-    <div class="mt-16 flex flex-col items-center text-center">
+    <div class="plan-qr mt-12 flex flex-col items-center text-center">
 
-      <h2 class="text-[19px] font-bold text-[#7185e8] sm:text-[21px] md:text-[23px]">
-        Make Your Payments  With An Annual Subscription
+      <h2
+        aria-label="Make Your Payments With An Annual Subscription"
+        class="text-[19px] font-bold text-[#7185e8] sm:text-[21px] md:text-[23px]"
+      >
+        @for (word of ['Make', 'Your', 'Payments', 'With', 'An', 'Annual', 'Subscription']; track word) {
+          <span aria-hidden="true" class="qr-word mx-[0.14em] inline-block">{{ word }}</span>
+        }
       </h2>
 
-      <img
-  src="/imgcomponent/plans/QR%201.png"
-  alt="Annual subscription payment QR code"
-  class="mt-7 h-[155px] w-[155px] object-contain"
-/>
+      <div class="qr-frame mt-9">
+        <div class="qr-float relative rounded-[20px] bg-white p-3 shadow-[0_14px_34px_rgba(113,133,232,0.3)]">
+          <img
+            src="/imgcomponent/plans/QR%201.png"
+            alt="Annual subscription payment QR code"
+            class="h-[155px] w-[155px] object-contain"
+          />
+          <span
+            aria-hidden="true"
+            class="qr-scan pointer-events-none absolute left-3 right-3 top-3 h-[3px] rounded-full bg-[#7185e8]/70 shadow-[0_0_10px_#7185e8]"
+          ></span>
+        </div>
+      </div>
 
     </div>
 

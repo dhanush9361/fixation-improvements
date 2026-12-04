@@ -250,6 +250,14 @@ export class LearnerReport implements OnInit {
      Export Report
   ------------------------------------------------------- */
   exportReport(format: ExportFormat): void {
+    // Net off: do not export.
+    if (!navigator.onLine) {
+      this.exportDropdownOpen.set(false);
+      this.errorMessage.set(
+        'Unable to export the Learner Report. Please check your internet connection and try again.',
+      );
+      return;
+    }
     if (this.loading() || this.filteredRows().length === 0) {
       return;
     }

@@ -1,0 +1,12 @@
+.plan-wrap { perspective: 900px; }
+
+.plan-card { transition: box-shadow 0.3s ease; }
+.plan-card:hover { box-shadow: 0 20px 40px rgba(82, 104, 212, 0.28); }
+
+.toggle-pill { box-shadow: 0 6px 14px rgba(113, 133, 232, 0.45); }
+
+.toggle-btn { transition: color 0.3s ease, transform 0.15s ease; }
+.toggle-btn:active { transform: scale(0.92); }
+
+.toggle-label { display: inline-block; transition: transform 0.25s ease; }
+.toggle-btn:hover .toggle-label { transform: translateY(-2px) scale(1.08); }

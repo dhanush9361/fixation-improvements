@@ -78,7 +78,7 @@
     </div>
 
     @if (paymentSuccess(); as payment) {
-      <div class="fixed bottom-6 right-7 z-[70] w-[min(92vw,360px)] rounded-xl bg-emerald-700 px-5 py-4 text-white shadow-xl" role="status" aria-live="polite">
+      <div class="fixed left-1/2 top-1/2 z-[70] w-[min(92vw,360px)] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-emerald-700 px-5 py-4 text-white shadow-xl" role="status" aria-live="polite">
         <div class="flex items-start justify-between gap-3">
           <p class="text-[13px] font-medium">Payment successful. You are enrolled in {{ payment.courseName }} - you can start the course now.</p>
           <button type="button" class="-mr-1 -mt-1 grid size-6 shrink-0 place-items-center rounded-full text-white/80 outline-none transition hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70" aria-label="Close" (click)="dismissPaymentSuccess()">
@@ -103,7 +103,7 @@
     }
 
     @if (successMessage()) {
-      <div class="fixed bottom-6 right-7 z-[70] rounded-xl bg-emerald-700 px-5 py-3 text-white shadow-xl" role="status" aria-live="polite">{{ successMessage() }}</div>
+      <div class="fixed left-1/2 top-20 z-[70] w-max max-w-[92vw] -translate-x-1/2 rounded-xl bg-emerald-700 px-5 py-3 text-center text-white shadow-xl" role="status" aria-live="polite">{{ successMessage() }}</div>
     }
     @if (permissionError()) {
       <div class="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ permissionError() }}</div>

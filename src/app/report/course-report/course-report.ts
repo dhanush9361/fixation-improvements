@@ -225,6 +225,10 @@ export class CourseReport implements OnInit {
      Export Report
   ------------------------------------------------------- */
   exportReport(format: ExportFormat): void {
+    if (this.isOffline('export')) {
+      this.exportDropdownOpen.set(false);
+      return;
+    }
     if (this.loading() || this.filteredRows().length === 0) {
       return;
     }
@@ -370,6 +374,9 @@ export class CourseReport implements OnInit {
      Print Report
   ------------------------------------------------------- */
   printReport(): void {
+    if (this.isOffline('print')) {
+      return;
+    }
     if (this.loading() || this.filteredRows().length === 0) {
       return;
     }
@@ -458,5 +465,19 @@ export class CourseReport implements OnInit {
     } catch {
       this.errorMessage.set('Unable to print the Course Report. Please try again.');
     }
+  }
+
+  /* -------------------------------------------------------
+     Offline check (Export and Print)
+  ------------------------------------------------------- */
+  private isOffline(action: 'export' | 'print'): boolean {
+    if (navigator.onLine) {
+      this.errorMessage.set(null);
+      return false;
+    }
+    this.errorMessage.set(
+      `Unable to ${action} the Course Report. Please check your internet connection and try again.`,
+    );
+    return true;
   }
 }

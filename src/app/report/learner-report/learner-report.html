@@ -190,7 +190,7 @@
             <tbody>
               @for (row of filteredRows(); track row.userId) {
                 <tr class="h-[49px] border-b border-gray-50 text-[#454545] transition hover:bg-[#f9fcfc]">
-                  <td class="px-9">{{ row.learner }}</td>
+                  <td class="px-9"><span class="block max-w-[160px] truncate" [title]="row.learner">{{ row.learner }}</span></td>
                   <td class="px-5">{{ row.role }}</td>
                   <td class="px-5">{{ row.department }}</td>
                   <td class="px-5">{{ row.registrationDate }}</td>
