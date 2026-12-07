@@ -321,6 +321,17 @@ export const routes: Routes = [
         title: 'Organize Modules',
       },
 
+      // Organize page -> Add Activity -> Certificate: the design + validity of ONE course's certificate
+      {
+        path: 'courses/:courseId/certificate',
+        canActivate: [featureGuard([FEATURE.COURSE_CERTIFICATE, 'read'])],
+        loadComponent: () =>
+          import('./certificate-module/certificate-designer/certificate-designer').then(
+            (m) => m.CertificateDesigner,
+          ),
+        title: 'Course Certificate',
+      },
+
       // NEW - learner "Attempt Quiz" (the route below is the instructor's Question Bank editor)
       {
         path: 'courses/:courseId/sections/:sectionId/question-banks/:bankId/attempt',

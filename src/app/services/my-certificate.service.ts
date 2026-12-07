@@ -15,6 +15,10 @@ export interface MyCertificateItem {
   certificateNumber: string;
   /** ISO date-time: the day the course was completed. */
   issuedAt: string;
+  /** ISO date-time the certificate stops being valid; null = never expires. */
+  expiresAt: string | null;
+  /** True once expiresAt has passed. */
+  expired: boolean;
 }
 
 /** What the API sends for one certificate: the tag values and the organization's design (null = never saved). */
@@ -26,6 +30,8 @@ interface MyCertificateDetailApi {
   organizationName: string | null;
   certificateNumber: string;
   issuedAt: string;
+  expiresAt: string | null;
+  expired: boolean;
   template: (Partial<CertificateTemplate> & { updatedAt?: string }) | null;
 }
 
@@ -37,6 +43,9 @@ export interface MyCertificateDetail {
   organizationName: string;
   certificateNumber: string;
   issuedAt: string;
+  /** ISO date-time the certificate stops being valid; null = never expires. */
+  expiresAt: string | null;
+  expired: boolean;
   template: CertificateTemplate;
 }
 
@@ -61,6 +70,8 @@ export class MyCertificateService {
           organizationName: d.organizationName ?? '',
           certificateNumber: d.certificateNumber,
           issuedAt: d.issuedAt,
+          expiresAt: d.expiresAt ?? null,
+          expired: d.expired ?? false,
           template: this.toTemplate(d.template),
         };
       }),
@@ -88,6 +99,8 @@ export class MyCertificateService {
       logo: t.logo ?? null,
       logoPosition: t.logoPosition ?? d.logoPosition,
       signature: t.signature ?? null,
+      validityValue: t.validityValue ?? null,
+      validityUnit: t.validityUnit ?? null,
     };
   }
 }

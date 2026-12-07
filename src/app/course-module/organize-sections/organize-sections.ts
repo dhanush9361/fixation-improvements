@@ -96,8 +96,14 @@ export class OrganizeSections implements OnInit, AfterViewInit, OnDestroy {
   protected readonly canAddEbook = computed(() => this.auth.can(FEATURE.EBOOK, 'create'));
   protected readonly canAddMultimedia = computed(() => this.auth.can(FEATURE.MULTIMEDIA, 'create'));
   protected readonly canAddQuestionBank = computed(() => this.auth.can(FEATURE.COURSE_ORGANIZE, 'update'));
+  /**
+   * "Certificate" (last item of the menu) opens this course's certificate design + validity. It is a setting of the
+   * whole course, not a section activity: it is never listed in a section and never shown to learners in the course
+   * overview (learners get their certificate in My Certificate).
+   */
+  protected readonly canAddCertificate = computed(() => this.auth.can(FEATURE.COURSE_CERTIFICATE, 'read'));
   protected readonly canAddActivity = computed(
-    () => this.canAddEbook() || this.canAddMultimedia() || this.canAddQuestionBank(),
+    () => this.canAddEbook() || this.canAddMultimedia() || this.canAddQuestionBank() || this.canAddCertificate(),
   );
 
   /** Edit an activity (Ebook / Multimedia / Question Bank)? */
@@ -744,6 +750,12 @@ export class OrganizeSections implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.openResourceDialog(activity.kind, sectionId, activity);
     }
+  }
+
+  /** Add Activity -> Certificate: opens the certificate screen of this course. */
+  openCourseCertificate(): void {
+    this.activityMenuSectionId.set(null);
+    void this.router.navigate(['/admin-dashboard', 'courses', this.course.id, 'certificate']);
   }
 
   /** Add Activity -> Multimedia opens the upload dialog; the pencil icon on a row opens it in edit mode. */

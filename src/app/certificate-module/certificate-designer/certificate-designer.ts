@@ -13,8 +13,10 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
-import { map, startWith } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Observable, map, startWith } from 'rxjs';
 
+import { AuthService, FEATURE } from '../../services/auth';
 import { CertificateTemplateService } from '../../services/certificate-template.service';
 import {
   CERTIFICATE_ACCENTS,
@@ -22,13 +24,17 @@ import {
   CERTIFICATE_FONTS,
   CERTIFICATE_LOGO_POSITIONS,
   CERTIFICATE_TAGS,
+  CERTIFICATE_VALIDITY_UNITS,
   CertificateBorder,
   CertificateFont,
   CertificateLogoPosition,
   CertificateTagDef,
   CertificateTagKey,
   CertificateTemplate,
+  CertificateValidityUnit,
   DEFAULT_CERTIFICATE_TEMPLATE,
+  MAX_VALIDITY_VALUE,
+  expiryDate,
   tokenize,
 } from '../certificate.model';
 
@@ -84,6 +90,31 @@ export class CertificateDesigner {
   private readonly store = inject(CertificateTemplateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+
+  /**
+   * Course mode: opened from Organize page -> Add Activity -> Certificate (route courses/:courseId/certificate).
+   * The same screen then designs ONE course's certificate (design + validity); without a course id it designs the
+   * organization's default design that every course without its own setup uses.
+   */
+  readonly courseId: number | null = Number(this.route.snapshot.paramMap.get('courseId')) || null;
+  readonly courseMode = this.courseId !== null;
+  readonly courseName = signal('');
+  /** Course mode: true when the course has its own saved setup (false = it still uses the organization design). */
+  readonly custom = signal(false);
+  readonly confirmingRemove = signal(false);
+  readonly removing = signal(false);
+
+  /** The organization design needs no feature of its own here (its route is guarded); a course needs Course Certificate. */
+  readonly canSave = computed(() => !this.courseMode || this.auth.can(FEATURE.COURSE_CERTIFICATE, 'update'));
+  readonly canRemove = computed(
+    () => this.courseMode && this.custom() && this.auth.can(FEATURE.COURSE_CERTIFICATE, 'delete'),
+  );
+
+  readonly validityUnits = CERTIFICATE_VALIDITY_UNITS;
+  readonly maxValidity = MAX_VALIDITY_VALUE;
 
   readonly tags = CERTIFICATE_TAGS;
   readonly fonts = CERTIFICATE_FONTS;
@@ -111,6 +142,10 @@ export class CertificateDesigner {
     border: [this.initial.border as CertificateBorder],
     // Older saved templates have no logoPosition, so fall back to centre.
     logoPosition: [(this.initial.logoPosition ?? 'center') as CertificateLogoPosition],
+    // Validity: when "expires" is off the certificate never expires (value / unit are then not saved).
+    validityEnabled: [this.initial.validityValue !== null],
+    validityValue: [this.initial.validityValue ?? 1],
+    validityUnit: [(this.initial.validityUnit ?? 'YEARS') as CertificateValidityUnit],
     // Only used by the preview - never saved.
     sampleName: [''],
     sampleCourse: [''],
@@ -177,7 +212,34 @@ export class CertificateDesigner {
       logo: this.logo(),
       logoPosition: v.logoPosition,
       signature: this.signature(),
+      validityValue: v.validityEnabled ? this.validityNumber(v.validityValue) : null,
+      validityUnit: v.validityEnabled ? v.validityUnit : null,
     };
+  });
+
+  /** The validity as the admin typed it, or null when it is not a whole number the server would accept. */
+  private validityNumber(raw: unknown): number | null {
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 1 && n <= MAX_VALIDITY_VALUE ? n : null;
+  }
+
+  /** The "Certificate expires" switch. */
+  readonly validityOn = computed(() => this.value().validityEnabled);
+
+  /** True when "expires" is on but the number is missing / not a whole number between 1 and the maximum. */
+  readonly validityInvalid = computed(() => {
+    const v = this.value();
+    return v.validityEnabled && this.validityNumber(v.validityValue) === null;
+  });
+
+  /** Plain-words example under the validity fields, e.g. "A certificate issued today is valid until 7 Jun 2027." */
+  readonly validityExample = computed(() => {
+    const t = this.template();
+    if (t.validityValue === null) return 'Certificates never expire.';
+    const until = expiryDate(new Date(), t.validityValue, t.validityUnit);
+    if (!until) return '';
+    const text = until.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `A certificate issued today is valid until ${text}.`;
   });
 
   /** Each text split into plain / tag segments, ready for the preview. */
@@ -515,6 +577,25 @@ export class CertificateDesigner {
   loadTemplate(): void {
     this.loading.set(true);
     this.loadError.set(null);
+    if (this.courseId !== null) {
+      this.store
+        .loadForCourse(this.courseId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (setup) => {
+            this.courseName.set(setup.courseName);
+            this.custom.set(setup.custom);
+            this.applyTemplate(setup.template);
+            this.form.markAsPristine();
+            this.loading.set(false);
+          },
+          error: (error) => {
+            this.loading.set(false);
+            this.loadError.set(this.messageOf(error, 'The course certificate could not be loaded.'));
+          },
+        });
+      return;
+    }
     this.store
       .load()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -547,6 +628,9 @@ export class CertificateDesigner {
       font: d.font,
       border: d.border,
       logoPosition: d.logoPosition,
+      validityEnabled: d.validityValue !== null,
+      validityValue: d.validityValue ?? 1,
+      validityUnit: d.validityUnit ?? 'YEARS',
     });
     this.logo.set(d.logo);
     this.signature.set(d.signature);
@@ -566,7 +650,7 @@ export class CertificateDesigner {
   // ---------- save ----------
 
   save(): void {
-    if (this.saving() || this.loading() || this.loadError()) return;
+    if (this.saving() || this.loading() || this.loadError() || !this.canSave()) return;
 
     // The title may only have English letters and spaces.
     const title = this.form.controls.title.value.trim();
@@ -575,16 +659,30 @@ export class CertificateDesigner {
       return;
     }
 
+    if (this.validityInvalid()) {
+      this.flash('error', `Enter a whole number from 1 to ${MAX_VALIDITY_VALUE} for the validity.`);
+      return;
+    }
+
     this.saving.set(true);
 
-    this.store
-      .save(this.template())
+    // the course and the organization endpoints answer with different shapes; only success / failure matters here
+    const request$: Observable<unknown> =
+      this.courseId !== null
+        ? this.store.saveForCourse(this.courseId, this.template())
+        : this.store.save(this.template());
+
+    request$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.saving.set(false);
           this.form.markAsPristine();
-          this.flash('success', 'Certificate Template Saved Successfully!');
+          if (this.courseMode) this.custom.set(true);
+          this.flash(
+            'success',
+            this.courseMode ? 'Course certificate saved successfully!' : 'Certificate Template Saved Successfully!',
+          );
         },
         error: (error) => {
           this.saving.set(false);
@@ -596,6 +694,39 @@ export class CertificateDesigner {
           );
         },
       });
+  }
+
+  // ---------- course mode: remove the course's own setup / go back ----------
+
+  /** Removes this course's own certificate: it uses the organization design and validity again. */
+  removeCourseCertificate(): void {
+    if (this.courseId === null || this.removing() || !this.canRemove()) return;
+    this.removing.set(true);
+    this.store
+      .resetForCourse(this.courseId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (setup) => {
+          this.removing.set(false);
+          this.confirmingRemove.set(false);
+          this.custom.set(setup.custom);
+          this.applyTemplate(setup.template);
+          this.form.markAsPristine();
+          this.flash('success', 'Course certificate removed. The organization design is used again.');
+        },
+        error: (error) => {
+          this.removing.set(false);
+          this.confirmingRemove.set(false);
+          this.flash('error', this.messageOf(error, 'The course certificate could not be removed. Please try again.'));
+        },
+      });
+  }
+
+  /** Back to the Organize page of this course. */
+  goBack(): void {
+    if (this.courseId !== null) {
+      void this.router.navigate(['/admin-dashboard/courses', this.courseId, 'organize']);
+    }
   }
 
   /** The message the server sent (it explains what is wrong), or a fallback. */

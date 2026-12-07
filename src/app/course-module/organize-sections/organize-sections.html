@@ -298,23 +298,31 @@
                 <div class="up-panel">
                   @if (canAddEbook()) {
                     <button type="button" role="menuitem" data-no-teal-hover class="up-item"
-                      [style.--i]="0" [style.--r]="2"
+                      [style.--i]="0" [style.--r]="3"
                       (click)="openResourceDialog('Ebook', section.id)">
                       Ebook
                     </button>
                   }
                   @if (canAddMultimedia()) {
                     <button type="button" role="menuitem" data-no-teal-hover class="up-item"
-                      [style.--i]="1" [style.--r]="1"
+                      [style.--i]="1" [style.--r]="2"
                       (click)="openResourceDialog('Multimedia', section.id)">
                       Multimedia
                     </button>
                   }
                   @if (canAddQuestionBank()) {
                     <button type="button" role="menuitem" data-no-teal-hover class="up-item"
-                      [style.--i]="2" [style.--r]="0"
+                      [style.--i]="2" [style.--r]="1"
                       (click)="openQuestionBankList(section.id)">
                       Question Bank
+                    </button>
+                  }
+                  <!-- Certificate is always the LAST item: it sets up the whole course's certificate -->
+                  @if (canAddCertificate()) {
+                    <button type="button" role="menuitem" data-no-teal-hover class="up-item"
+                      [style.--i]="3" [style.--r]="0"
+                      (click)="openCourseCertificate()">
+                      Certificate
                     </button>
                   }
                   <div class="up-spacer" aria-hidden="true"></div>

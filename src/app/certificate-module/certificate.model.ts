@@ -38,6 +38,40 @@ export const REQUIRED_TAG_KEYS: readonly CertificateTagKey[] = ['learner_name', 
 export type CertificateFont = 'classic' | 'elegant' | 'modern';
 export type CertificateBorder = 'double' | 'single' | 'none';
 export type CertificateLogoPosition = 'left' | 'center' | 'right';
+/** Same values as the backend (CertificateValidity). */
+export type CertificateValidityUnit = 'DAYS' | 'MONTHS' | 'YEARS';
+
+export const CERTIFICATE_VALIDITY_UNITS: readonly { id: CertificateValidityUnit; label: string }[] = [
+  { id: 'DAYS', label: 'Days' },
+  { id: 'MONTHS', label: 'Months' },
+  { id: 'YEARS', label: 'Years' },
+];
+
+/** Largest validity number the server accepts. */
+export const MAX_VALIDITY_VALUE = 999;
+
+/** The day a certificate issued on `issuedAt` expires, or null when it has no validity (never expires). */
+export function expiryDate(issuedAt: Date, value: number | null, unit: CertificateValidityUnit | null): Date | null {
+  if (value === null || unit === null || !Number.isInteger(value) || value < 1 || value > MAX_VALIDITY_VALUE) {
+    return null;
+  }
+  const date = new Date(issuedAt);
+  if (unit === 'DAYS') {
+    date.setDate(date.getDate() + value);
+  } else if (unit === 'MONTHS') {
+    // 31 Jan + 1 month = 28/29 Feb (not 3 Mar), the same as the server (LocalDateTime.plusMonths)
+    const day = date.getDate();
+    date.setDate(1);
+    date.setMonth(date.getMonth() + value);
+    date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
+  } else {
+    const day = date.getDate();
+    date.setDate(1);
+    date.setFullYear(date.getFullYear() + value);
+    date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
+  }
+  return date;
+}
 
 export interface CertificateTemplate {
   title: string;
@@ -66,6 +100,9 @@ export interface CertificateTemplate {
   logoPosition: CertificateLogoPosition;
   /** Signature image as a data URL (null = none). */
   signature: string | null;
+  /** How long a certificate stays valid after it is issued, with `validityUnit`. null = never expires. */
+  validityValue: number | null;
+  validityUnit: CertificateValidityUnit | null;
 }
 
 export const DEFAULT_CERTIFICATE_TEMPLATE: CertificateTemplate = {
@@ -86,6 +123,8 @@ export const DEFAULT_CERTIFICATE_TEMPLATE: CertificateTemplate = {
   logo: null,
   logoPosition: 'center',
   signature: null,
+  validityValue: null,
+  validityUnit: null,
 };
 
 export const CERTIFICATE_LOGO_POSITIONS: readonly { id: CertificateLogoPosition; label: string }[] = [
