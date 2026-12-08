@@ -169,10 +169,20 @@ goBack(): void { this.location.back(); }
    * Only pages that need one return items; every other page returns [] (nothing rendered).
    * To add another page later, add one more `if` here.
    */
+  /** Admin and Learner dashboard home: the header shows just "Dashboard", and there is no "< Back". */
+  protected readonly isHomePage = computed(() =>
+    /^\/admin-dashboard(\/(admin|learner)-dashboard-home)?\/?$/.test(this.currentUrl().split('#')[0].split('?')[0]),
+  );
+
   readonly breadcrumbs = computed<Breadcrumb[]>(() => {
     const [path, query = ''] = this.currentUrl().split('#')[0].split('?');
     const params = new URLSearchParams(query);
     const courseList = ['/admin-dashboard', 'courses'];
+
+    // Admin / Learner dashboard home
+    if (this.isHomePage()) {
+      return [{ label: 'Dashboard', link: null, plain: true }];
+    }
 
     // Reports (sidebar "Report"): Report > Course Report / Report > Learner Report
     if (/^\/admin-dashboard\/course-report\/?$/.test(path)) {
@@ -263,6 +273,18 @@ goBack(): void { this.location.back(); }
       ];
     }
 
+    // Course Certificate (/courses/:courseId/certificate) - Organize Modules > Add Activity > Certificate
+    // Flow: Content Management > Course List > Organize Modules > Certificate
+    const certificateMatch = /^\/admin-dashboard\/courses\/(\d+)\/certificate\/?$/.exec(path);
+    if (certificateMatch) {
+      return [
+        { label: 'Content Management', link: null, plain: true },
+        { label: 'Course List', link: courseList, plain: true },
+        { label: 'Organize Modules', link: courseList, queryParams: { organize: certificateMatch[1] }, plain: true },
+        { label: 'Certificate', link: null, plain: true },
+      ];
+    }
+
     // Question Bank page (any route under /admin-dashboard that contains "question-bank" / "questionbank").
     // Flow: Content Management > Course List > Organize Modules > Question Bank
     if (/^\/admin-dashboard\/.*question-?bank/i.test(path)) {
@@ -296,15 +318,6 @@ goBack(): void { this.location.back(); }
       if (step === 'permission') crumbs.push({ label: 'Permission', link: null, plain: true });
       if (step === 'assign') crumbs.push({ label: 'Assign List', link: null, plain: true });
       return crumbs;
-    }
-
-    // Certificate Template designer (/admin-dashboard/certificate-template)
-    // Flow: Dashboard > Certificate Template
-    if (/^\/admin-dashboard\/certificate-template\/?$/.test(path)) {
-      return [
-        { label: 'Dashboard', link: ['/admin-dashboard', 'admin-dashboard-home'], plain: true },
-        { label: 'Certificate Template', link: null, plain: true },
-      ];
     }
 
     // Edit Profile (/admin-dashboard/edit-profile)

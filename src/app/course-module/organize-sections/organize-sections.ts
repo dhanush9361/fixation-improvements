@@ -32,6 +32,7 @@ import { Section as EbookSection } from '../ebook/models';
 import { MultimediaManagementService } from '../../services/multimedia-management.service';
 import { MultimediaResource, MultimediaSaveResult } from '../multimedia.model';
 import { QuestionBankService, toUiError } from '../../services/question-bank.service';
+import { CertificateTemplateService } from '../../services/certificate-template.service';
 import { ApiBankResponse } from '../question-bank.model';
 import {
   activityOrderKey,
@@ -86,6 +87,7 @@ export class OrganizeSections implements OnInit, AfterViewInit, OnDestroy {
   private readonly questionBankService = inject(QuestionBankService);
   private readonly ebookService = inject(EbookManagementService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly certificateService = inject(CertificateTemplateService);
 
   // ---------- permissions (Admin -> package, other roles -> Role Management; the server enforces the same) ----------
   /** Organize Modules: create = add section, update = edit / reorder, delete = remove section. */
@@ -97,13 +99,18 @@ export class OrganizeSections implements OnInit, AfterViewInit, OnDestroy {
   protected readonly canAddMultimedia = computed(() => this.auth.can(FEATURE.MULTIMEDIA, 'create'));
   protected readonly canAddQuestionBank = computed(() => this.auth.can(FEATURE.COURSE_ORGANIZE, 'update'));
   /**
-   * "Certificate" (last item of the menu) opens this course's certificate design + validity. It is a setting of the
-   * whole course, not a section activity: it is never listed in a section and never shown to learners in the course
-   * overview (learners get their certificate in My Certificate).
+   * Certificate opens this course's certificate design + validity. It is common to the whole course, not a section
+   * activity: it is not in the Add Activity menu. A "+ Add Certificate" button (or the saved Certificate row) sits
+   * under all the sections, and learners never see it in the course overview (they get it in My Certificate).
    */
   protected readonly canAddCertificate = computed(() => this.auth.can(FEATURE.COURSE_CERTIFICATE, 'read'));
+  protected readonly canDeleteCertificate = computed(() => this.auth.can(FEATURE.COURSE_CERTIFICATE, 'delete'));
+  /** true once this course has its own saved certificate: it is then listed as a row under the sections. */
+  readonly certificateSaved = signal(false);
+  readonly certificateConfirmOpen = signal(false);
+  readonly certificateRemoving = signal(false);
   protected readonly canAddActivity = computed(
-    () => this.canAddEbook() || this.canAddMultimedia() || this.canAddQuestionBank() || this.canAddCertificate(),
+    () => this.canAddEbook() || this.canAddMultimedia() || this.canAddQuestionBank(),
   );
 
   /** Edit an activity (Ebook / Multimedia / Question Bank)? */
@@ -278,6 +285,49 @@ export class OrganizeSections implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadSections();
+    this.loadCertificateState();
+  }
+
+  /** Is there a saved certificate for this course? (the Certificate row under the sections) */
+  private loadCertificateState(): void {
+    if (!this.canAddCertificate()) return;
+    this.certificateService
+      .loadForCourse(this.course.id)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (setup) => this.certificateSaved.set(setup.custom),
+        error: () => this.certificateSaved.set(false), // the row simply stays hidden
+      });
+  }
+
+  requestRemoveCertificate(): void {
+    this.certificateConfirmOpen.set(true);
+  }
+
+  answerRemoveCertificate(confirmed: boolean): void {
+    if (!confirmed) {
+      this.certificateConfirmOpen.set(false);
+      return;
+    }
+    this.certificateRemoving.set(true);
+    this.certificateService
+      .resetForCourse(this.course.id)
+      .pipe(
+        take(1),
+        finalize(() => this.certificateRemoving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.certificateConfirmOpen.set(false);
+          this.certificateSaved.set(false);
+          this.showToast('Certificate deleted.');
+        },
+        error: () => {
+          this.certificateConfirmOpen.set(false);
+          this.showToast('Could not delete the certificate. Please try again.');
+        },
+      });
   }
 
   ngAfterViewInit(): void {
@@ -752,7 +802,7 @@ export class OrganizeSections implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  /** Add Activity -> Certificate: opens the certificate screen of this course. */
+  /** Opens the certificate screen of this course (Add Certificate button / Certificate row). */
   openCourseCertificate(): void {
     this.activityMenuSectionId.set(null);
     void this.router.navigate(['/admin-dashboard', 'courses', this.course.id, 'certificate']);

@@ -252,8 +252,8 @@
   <!-- ============ Sidebar + routed page content ============ -->
   <div class="relative flex-1">
 
-    <!-- "< Back" under the logo, shown on pages that have a breadcrumb -->
-    @if (breadcrumbs().length) {
+    <!-- "< Back" under the logo, shown on pages that have a breadcrumb (not on the dashboard home) -->
+    @if (breadcrumbs().length && !isHomePage()) {
       <button
         type="button"
         class="fixed left-[26px] top-[82px] z-20 hidden items-center gap-1 text-xs text-[#4b4b4b] outline-none transition-colors hover:text-[#4694A4] focus-visible:ring-2 focus-visible:ring-[#4694A4]/40 sm:flex"

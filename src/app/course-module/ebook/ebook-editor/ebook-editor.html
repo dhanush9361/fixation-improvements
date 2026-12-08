@@ -1,18 +1,11 @@
-<!-- Same shell as Organize Modules: fitted height, px-4 / sm:px-6 / lg:px-10, Back header, white rounded card.
+<!-- Same shell as Organize Modules: fitted height, px-5 (same as Course List), Back header, white rounded card.
      Only the card scrolls, so the Back header never moves. -->
 <div
-  class="ebook-root relative flex w-full flex-col px-4 pb-7 font-['DM_Sans',sans-serif] text-[#555555] sm:px-6 lg:px-10"
+  class="ebook-root relative flex w-full flex-col px-5 pb-5 font-['DM_Sans',sans-serif] text-[#555555]"
   [style.height.px]="fitHeight()"
 >
   <header class="relative flex min-h-14 w-full shrink-0 flex-wrap items-center justify-between gap-4 py-3">
     <div class="flex items-center gap-8 text-xs">
-      <button
-        type="button"
-        class="flex items-center gap-1 text-neutral-600 outline-none hover:text-[#4fb3c8] focus-visible:ring-2 focus-visible:ring-[#6ec4cb]"
-        (click)="back()"
-      >
-        <span aria-hidden="true">‹</span> Back
-      </button>
     </div>
 
     <!-- Ebook name + Save -->

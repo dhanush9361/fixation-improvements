@@ -34,7 +34,6 @@ const ALLOWED_PERMISSION_CATEGORIES = new Set([
   'Course Management',
   'Enrollment',
   'User Management',
-  'Certificate Designer',
 ]);
 
 @Component({

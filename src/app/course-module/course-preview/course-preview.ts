@@ -19,7 +19,7 @@ import { CourseProgress, SectionProgressService, SectionProgressStatus } from '.
 
 type ViewMode = 'desktop' | 'tablet' | 'mobile';
 
-/** Extra space below the root (px). The root already has pb-7 (28px) like Organize; raise this only if the admin layout adds its own bottom padding. */
+/** Extra space below the root (px). The root has pb-5 (20px), same as Course List; raise this only if the admin layout adds its own bottom padding. */
 const BOTTOM_GAP = 0;
 const MIN_HEIGHT = 520;
 /** Up to this many modules fit without scrolling; more than this scroll inside the list. */

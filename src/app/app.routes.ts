@@ -242,15 +242,6 @@ export const routes: Routes = [
         title: 'Edit Profile',
       },
 
-      {
-        path: 'certificate-template',
-        canActivate: [menuGuard(MENU.CERTIFICATE)],
-        loadComponent: () =>
-          import('./certificate-module/certificate-designer/certificate-designer').then(
-            (m) => m.CertificateDesigner,
-          ),
-        title: 'Certificate Template',
-      },
       // Subscription & Billing (company admin buys a package) + its payment step
       {
         path: 'subscription',

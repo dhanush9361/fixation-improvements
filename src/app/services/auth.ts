@@ -27,8 +27,6 @@ export const FEATURE = {
   EBOOK: 'CONTENT_MGMT_EBOOK',
   /** read = open / list, update = edit profile + status, delete = delete users */
   USER_ALL: 'USER_MGMT_ALL_USERS',
-  /** read = open the designer, update = save the template */
-  CERT_TEMPLATE: 'CERTIFICATE_MGMT_TEMPLATE',
 } as const;
 
 /**
@@ -41,7 +39,6 @@ export const MENU = {
   CONTENT: 'CONTENT_MGMT',
   ENROLLMENT: 'ENROLLMENT',
   USERS: 'USER_MGMT',
-  CERTIFICATE: 'CERTIFICATE_MGMT',
 } as const;
 
 export interface AuthUser {

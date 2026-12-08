@@ -90,14 +90,6 @@ export const ADMIN_MENU: readonly AdminMenuItem[] = [
     // Same rule the backend uses for reports (ReportService: isManager) = anyone who can manage courses.
     access: { type: 'feature', anyOf: COURSE_ACCESS },
   },
-  {
-    id: 'certificate',
-    label: 'Certificate',
-    title: 'Certificate Designer',
-    route: 'certificate-template',
-    icon: 'certificate',
-    access: { type: 'menu', categoryId: MENU.CERTIFICATE },
-  },
 ];
 
 /** Reads the `user` signal through AuthService, so it can be used inside computed(). */

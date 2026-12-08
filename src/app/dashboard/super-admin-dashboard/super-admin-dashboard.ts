@@ -56,6 +56,11 @@ export class SuperAdminDashboard {
     const path = this.currentUrl().split('#')[0].split('?')[0];
     const packageList = ['/super-admin-dashboard', 'package'];
 
+    // Super Admin dashboard home
+    if (/^\/super-admin-dashboard(\/super-admin-dashboard-home)?\/?$/.test(path)) {
+      return [{ label: 'Dashboard', link: null }];
+    }
+
     // /super-admin-dashboard/admins/:id/edit-profile
     if (/^\/super-admin-dashboard\/admins\/[^/]+\/edit-profile\/?$/.test(path)) {
       return [
