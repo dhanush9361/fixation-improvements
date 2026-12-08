@@ -40,7 +40,8 @@ const LIMITS = {
   phoneInput: 14,
 } as const;
 
-const NAME_PATTERN = /^[A-Za-z]+$/;
+// Letters (incl. accented); space, hyphen and apostrophe only between letters.
+const NAME_PATTERN = /^(?:\p{L}\p{M}*)+(?:[ '’-](?:\p{L}\p{M}*)+)*$/u;
 const STRONG_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/;
 // Defensive client-side check only - the server is the real authority on token validity.
 const INVITE_TOKEN_PATTERN = /^\S{8,512}$/;
@@ -58,7 +59,45 @@ const PHONE_LENGTHS_BY_COUNTRY_CODE: Readonly<Record<string, readonly [number, n
   '+86': [11, 11],
 };
 
-const COUNTRY_CODES = Object.keys(PHONE_LENGTHS_BY_COUNTRY_CODE);
+/** Used for country codes that have no specific rule above. */
+const DEFAULT_PHONE_LENGTH: readonly [number, number] = [4, 14];
+
+const COUNTRY_CODES: readonly string[] = [
+  '+1', '+7', '+20', '+27', '+30', '+31', '+32', '+33', '+34', '+36',
+  '+39', '+40', '+41', '+43', '+44', '+45', '+46', '+47', '+48', '+49',
+  '+51', '+52', '+53', '+54', '+55', '+56', '+57', '+58', '+60', '+61',
+  '+62', '+63', '+64', '+65', '+66', '+81', '+82', '+84', '+86', '+90',
+  '+91', '+92', '+93', '+94', '+95', '+98', '+211', '+212', '+213', '+216',
+  '+218', '+220', '+221', '+222', '+223', '+224', '+225', '+226', '+227', '+228',
+  '+229', '+230', '+231', '+232', '+233', '+234', '+235', '+236', '+237', '+238',
+  '+239', '+240', '+241', '+242', '+243', '+244', '+245', '+246', '+248', '+249',
+  '+250', '+251', '+252', '+253', '+254', '+255', '+256', '+257', '+258', '+260',
+  '+261', '+262', '+263', '+264', '+265', '+266', '+267', '+268', '+269', '+290',
+  '+291', '+297', '+298', '+299', '+350', '+351', '+352', '+353', '+354', '+355',
+  '+356', '+357', '+358', '+359', '+370', '+371', '+372', '+373', '+374', '+375',
+  '+376', '+377', '+378', '+380', '+381', '+382', '+383', '+385', '+386', '+387',
+  '+389', '+420', '+421', '+423', '+500', '+501', '+502', '+503', '+504', '+505',
+  '+506', '+507', '+508', '+509', '+590', '+591', '+592', '+593', '+594', '+595',
+  '+596', '+597', '+598', '+599', '+670', '+672', '+673', '+674', '+675', '+676',
+  '+677', '+678', '+679', '+680', '+681', '+682', '+683', '+685', '+686', '+687',
+  '+688', '+689', '+690', '+691', '+692', '+850', '+852', '+853', '+855', '+856',
+  '+880', '+886', '+960', '+961', '+962', '+963', '+964', '+965', '+966', '+967',
+  '+968', '+970', '+971', '+972', '+973', '+974', '+975', '+976', '+977', '+992',
+  '+993', '+994', '+995', '+996', '+998',
+];
+
+/* ---- Left-side sliding images ---- */
+// Tip: export these as ~600px wide WebP (< 80 KB each) and just change the paths here.
+const SLIDE_IMAGES: readonly string[] = [
+  'imgcomponent/image1.jpg',
+  'imgcomponent/image2.jpg',
+  'imgcomponent/image3.jpg',
+  'imgcomponent/image4.jpg',
+];
+/** Same breakpoint as Tailwind `md:` - below this the left panel is hidden. */
+const SLIDES_MIN_WIDTH_QUERY = '(min-width: 768px)';
+/** Slow network: start the animation anyway after this, don't wait forever. */
+const SLIDES_DECODE_TIMEOUT_MS = 3000;
 
 // Forgot-password settings (moved here from the old standalone page)
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -96,7 +135,7 @@ const REQUIRED_MESSAGES: Readonly<Record<SignupField, string>> = {
 const INVALID_INVITE_MESSAGE =
   'This invite link is invalid or has expired. Please ask your admin to resend it.';
 
-// NEW - allow-listed backend messages for a 403 on login (package-based access).
+// Allow-listed backend messages for a 403 on login (package-based access).
 // Must match LoginService.NO_PACKAGE_MESSAGE / LOGIN_ACCESS_DENIED_MESSAGE exactly.
 // Any other backend text is NOT echoed (OWASP: avoid information disclosure).
 const NO_PACKAGE_MESSAGE =
@@ -128,7 +167,7 @@ const passwordDiffersFromEmailValidator: ValidatorFn = (
 
 /** local@domain.tld - domain needs a dot and the TLD needs 2+ letters (rejects "name@gmail.c" and "a@b"). */
 const EMAIL_PATTERN =
-  /^[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+  /^[A-Za-z0-9_%+-]+(?:\.[A-Za-z0-9_%+-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
 /** Replacement for Validators.email; same `{ email: true }` error key. */
 const strictEmailValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
@@ -143,8 +182,8 @@ const phoneNumberValidator: ValidatorFn = (control: AbstractControl): Validation
   if (!/^[0-9]+$/.test(value)) return { phoneFormat: true };
 
   const countryCode = String(control.parent?.get('countryCode')?.value ?? '');
-  const range = PHONE_LENGTHS_BY_COUNTRY_CODE[countryCode];
-  if (!range || value.length < range[0] || value.length > range[1]) {
+  const range = PHONE_LENGTHS_BY_COUNTRY_CODE[countryCode] ?? DEFAULT_PHONE_LENGTH;
+  if (!countryCode || value.length < range[0] || value.length > range[1]) {
     return { phoneLength: true };
   }
   return null;
@@ -191,6 +230,14 @@ export class LoginSignup {
   protected readonly limits = LIMITS;
   protected readonly countryCodes = COUNTRY_CODES;
 
+  /* ---- Left-side slides: each column = images twice, so translateY(-50%) loops seamlessly ---- */
+  protected readonly slideColumnDown = [...SLIDE_IMAGES, ...SLIDE_IMAGES];
+  protected readonly slideColumnUp = [...SLIDE_IMAGES].reverse().concat([...SLIDE_IMAGES].reverse());
+  /** true only on md+ screens - mobile never downloads the images. */
+  protected readonly showSlides = signal(false);
+  /** true once every image is decoded - animation starts only then (no mid-slide jank). */
+  protected readonly slidesReady = signal(false);
+
   /* ---- UI state (signals => OnPush-safe, async updates re-render automatically) ---- */
   protected readonly showSignupPassword = signal(false);
   protected readonly showSignupConfirmPassword = signal(false);
@@ -200,6 +247,10 @@ export class LoginSignup {
   protected readonly signupCompleted = signal(false);
   protected readonly signupError = signal('');
   protected readonly emailTaken = signal(false);
+  protected readonly phoneTaken = signal(false);
+
+  /** Only one of Sign Up / Login / Forgot Password is shown at a time. */
+  protected readonly activeView = signal<SectionId>('signup');
 
   protected readonly loggingIn = signal(false);
   protected readonly loginError = signal('');
@@ -213,6 +264,13 @@ export class LoginSignup {
   protected readonly otpResendCooldown = signal(0);
   protected readonly otpLength = OTP_LENGTH;
   private otpCooldownTimer: ReturnType<typeof setInterval> | undefined;
+
+  /**
+   * Country-code dropdown keyboard flow.
+   * false = next Enter opens the dropdown.
+   * true  = dropdown already opened / option picked, so next Enter goes to Ph.No.
+   */
+  private selectReadyForNext = false;
 
   /* ---- Forgot-password state ---- */
   protected readonly forgotSubmitting = signal(false);
@@ -308,7 +366,12 @@ export class LoginSignup {
       }),
       confirmPassword: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required],
+        validators: [
+          Validators.required,
+          Validators.minLength(LIMITS.passwordMin),
+          Validators.maxLength(LIMITS.passwordMax),
+          Validators.pattern(STRONG_PASSWORD_PATTERN),
+        ],
       }),
       acceptTerms: new FormControl(false, {
         nonNullable: true,
@@ -333,6 +396,17 @@ export class LoginSignup {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.emailTaken.set(false));
 
+    // Any edit to the phone clears the stale "already registered" server error.
+    this.signupForm.controls.phoneNumber.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.phoneTaken.set(false));
+
+    // The URL (?view=) decides the page, so the browser Back button works.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const view = params.get('view');
+      this.activeView.set(view === 'login' || view === 'forgot' ? view : 'signup');
+    });
+
     // Editing the forgot-password email clears stale server state.
     this.forgotForm.controls.email.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       const emailControl = this.forgotForm.controls.email;
@@ -349,7 +423,48 @@ export class LoginSignup {
       clearInterval(this.otpCooldownTimer);
     });
 
-    afterNextRender(() => this.initialiseFromRoute());
+    afterNextRender(() => {
+      this.initialiseSlides();
+      this.initialiseFromRoute();
+    });
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /*  Left-side sliding images                                                */
+  /* ------------------------------------------------------------------------ */
+
+  /** Shows the slides only on md+ screens, also when the window is resized up later. */
+  private initialiseSlides(): void {
+    const view = this.document.defaultView;
+    if (!view) return;
+
+    const query = view.matchMedia(SLIDES_MIN_WIDTH_QUERY);
+    const apply = (): void => {
+      if (!query.matches || this.showSlides()) return;
+      this.showSlides.set(true);
+      this.preloadSlides();
+    };
+
+    apply();
+    query.addEventListener('change', apply);
+    this.destroyRef.onDestroy(() => query.removeEventListener('change', apply));
+  }
+
+  /** Downloads + decodes the 4 images up front, then lets the animation start. */
+  private preloadSlides(): void {
+    const decoded = SLIDE_IMAGES.map((src) => {
+      const image = new Image();
+      image.decoding = 'async';
+      image.src = src;
+      return image.decode().catch(() => undefined); // a broken image must not block the rest
+    });
+    const timeoutFallback = new Promise<void>((resolve) =>
+      setTimeout(resolve, SLIDES_DECODE_TIMEOUT_MS),
+    );
+
+    void Promise.race([Promise.all(decoded), timeoutFallback]).then(() =>
+      this.slidesReady.set(true),
+    );
   }
 
   /* ------------------------------------------------------------------------ */
@@ -368,12 +483,144 @@ export class LoginSignup {
     this.showLoginPassword.update((visible) => !visible);
   }
 
-  protected scrollTo(sectionId: SectionId, behavior: ScrollBehavior = 'smooth'): void {
-    this.document.getElementById(sectionId)?.scrollIntoView({ behavior, block: 'start' });
+  protected showView(view: SectionId): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** Removes characters that are not allowed in a name while typing. */
+  protected onNameInput(field: 'firstName' | 'lastName', event: Event): void {
+    this.filterInput(this.signupForm.controls[field], event, /[^\p{L}\p{M} '’-]/gu);
+  }
+
+  protected onPhoneInput(event: Event): void {
+    this.filterInput(this.signupForm.controls.phoneNumber, event, /[^0-9]/g);
+  }
+
+  /**
+   * Arrow keys = Tab maari.
+   * Code dropdown-la: 1st Enter = dropdown open, select pannina appram Enter = Ph.No-ku poo.
+   */
+  protected onFormKeydown(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+
+    const target = event.target as HTMLElement;
+    const form = event.currentTarget as HTMLFormElement;
+    const isSelect = target instanceof HTMLSelectElement;
+    const isInput = target instanceof HTMLInputElement;
+    const isSubmit = target instanceof HTMLButtonElement && target.type === 'submit';
+    if (!isSelect && !isInput && !isSubmit) return;
+
+    if (event.key === 'Enter') {
+      if (isSelect) this.handleSelectEnter(event, form, target);
+      return; // text fields-la Enter = normal form submit
+    }
+
+    let step: 1 | -1;
+    switch (event.key) {
+      case 'ArrowDown':
+        if (isSelect) return; // dropdown value maaradhu-ku vidanum
+        step = 1;
+        break;
+      case 'ArrowUp':
+        if (isSelect) return;
+        step = -1;
+        break;
+      case 'ArrowRight':
+        if (isInput && !this.caretAt(target, 'end')) return; // text edit pannum bodhu cursor move aaganum
+        step = 1;
+        break;
+      case 'ArrowLeft':
+        if (isInput && !this.caretAt(target, 'start')) return;
+        step = -1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    this.moveFocus(form, target, step);
+  }
+
+  /** Option pick aanadhum (keyboard or mouse), next Enter Ph.No-ku pogum. */
+  protected onSelectChange(): void {
+    this.selectReadyForNext = true;
+  }
+
+  /** Dropdown-ah vittu poyitta, thirumba vandha Enter mudhalla open pannum. */
+  protected onSelectBlur(): void {
+    this.selectReadyForNext = false;
+  }
+
+  private handleSelectEnter(
+    event: KeyboardEvent,
+    form: HTMLFormElement,
+    select: HTMLSelectElement,
+  ): void {
+    if (this.selectReadyForNext) {
+      this.selectReadyForNext = false;
+      // Browser option-ah apply pannatum, appram value irundha mattum next field
+      setTimeout(() => {
+        if (select.value) this.moveFocus(form, select, 1);
+      });
+      return;
+    }
+    event.preventDefault();
+    this.openPicker(select);
+  }
+
+  private openPicker(select: HTMLSelectElement): void {
+    try {
+      select.showPicker(); // needs a user gesture - the Enter keydown counts
+      this.selectReadyForNext = true;
+    } catch {
+      // Old browsers (no showPicker): Space / Alt+↓ still open it natively.
+      this.selectReadyForNext = !!select.value;
+    }
+  }
+
+  private caretAt(input: HTMLInputElement, edge: 'start' | 'end'): boolean {
+    if (input.type === 'checkbox') return true;
+    const { selectionStart: start, selectionEnd: end } = input;
+    if (start === null || end === null) return false;
+    return edge === 'start'
+      ? start === 0 && end === 0
+      : start === input.value.length && end === input.value.length;
+  }
+
+  private moveFocus(form: HTMLFormElement, current: HTMLElement, step: 1 | -1): void {
+    const items = Array.from(
+      form.querySelectorAll<HTMLElement>('input, select, button[type="submit"]'),
+    ).filter((el) => !(el as HTMLInputElement).disabled && (el as HTMLInputElement).type !== 'hidden');
+    items[items.indexOf(current) + step]?.focus();
+  }
+
+  private filterInput(control: FormControl<string>, event: Event, blocked: RegExp): void {
+    const input = event.target as HTMLInputElement;
+    const cleaned = input.value.replace(blocked, '');
+    if (cleaned === input.value) return;
+    input.value = cleaned;
+    control.setValue(cleaned);
+  }
+
+  protected phoneMaxLength(): number {
+    const code = this.signupForm.controls.countryCode.value;
+    return PHONE_LENGTHS_BY_COUNTRY_CODE[code]?.[1] ?? LIMITS.phoneInput;
+  }
+
+  protected trimLoginEmail(): void {
+    const control = this.loginForm.controls.email;
+    control.setValue(control.value.trim());
   }
 
   protected fieldError(field: SignupField): string {
-    if (field === 'email' && this.emailTaken()) return 'Email ID already exists.';
+    if (field === 'email' && this.emailTaken()) return 'This email address is already registered.';
+    if (field === 'phoneNumber' && this.phoneTaken()) {
+      return 'This phone number is already registered.';
+    }
 
     const control = this.signupForm.controls[field];
     const errors = control.errors;
@@ -392,7 +639,7 @@ export class LoginSignup {
       }
       case 'email':
         if (errors['maxlength']) return `Email ID must not exceed ${LIMITS.signupEmail} characters.`;
-        return 'Enter a valid email address (e.g. name@example.com).';
+        return 'Please enter a valid email address (e.g., name@example.com).';
       case 'phoneNumber':
         if (errors['phoneFormat']) return 'Enter a valid phone number.';
         if (errors['phoneLength']) {
@@ -400,16 +647,36 @@ export class LoginSignup {
         }
         return '';
       case 'password':
-        if (errors['minlength'] || errors['maxlength']) {
-          return `Password must be between ${LIMITS.passwordMin} and ${LIMITS.passwordMax} characters.`;
+      case 'confirmPassword':
+        if (errors['minlength']) {
+          return `Password must be at least ${LIMITS.passwordMin} characters.`;
         }
-        if (errors['pattern']) {
-          return 'Passwords Must include uppercase, lowercase, number, and special character.';
-        }
+        if (errors['pattern']) return this.passwordRuleMessage(control.value as string);
         return '';
       default:
         return '';
     }
+  }
+
+  /** Shows only the missing rules. Example: "Password must contain at least one uppercase letter and one number." */
+  private passwordRuleMessage(value: string): string {
+    const missing = [
+      { ok: /[A-Z]/.test(value), text: 'one uppercase letter' },
+      { ok: /[a-z]/.test(value), text: 'one lowercase letter' },
+      { ok: /\d/.test(value), text: 'one number' },
+      { ok: /[^A-Za-z0-9]/.test(value), text: 'one special character' },
+    ]
+      .filter((rule) => !rule.ok)
+      .map((rule) => rule.text);
+
+    if (missing.length === 0) return '';
+
+    const list =
+      missing.length === 1
+        ? missing[0]
+        : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`;
+
+    return `Password must contain at least ${list}.`;
   }
 
   /* ------------------------------------------------------------------------ */
@@ -445,7 +712,7 @@ export class LoginSignup {
           takeUntilDestroyed(this.destroyRef),
         )
         .subscribe({
-          next: () => this.onSignupSuccess(),
+          next: () => this.onSignupSuccess(value.email.trim().toLowerCase(), value.password),
           error: (error: HttpErrorResponse) =>
             this.signupError.set(
               getInviteErrorMessage(error, 'Unable to complete signup. Please try again.'),
@@ -467,7 +734,7 @@ export class LoginSignup {
       .subscribe({
         next: () => {
           if (planId === null) {
-            this.onSignupSuccess();
+            this.onSignupSuccess(account.email, account.password);
             return;
           }
           this.pendingSignup.pending.set({ account, planId });
@@ -479,19 +746,34 @@ export class LoginSignup {
   }
 
   private onRegisterError(error: HttpErrorResponse): void {
-    if (isNetworkOrServerError(error)) {
-      this.signupError.set('Unable to create an account. Please try again later.');
+    if (error.status === 0) {
+      this.signupError.set('Unable to connect. Please check your internet connection and try again.');
+      return;
+    }
+    if (error.status >= 500) {
+      this.signupError.set('Something went wrong on our side. Please try again in a few minutes.');
+      return;
+    }
+    if (error.status === 429) {
+      this.signupError.set('Too many attempts. Please wait a moment and try again.');
       return;
     }
 
     const rawMessage = String(error?.error?.message ?? '');
+    if (/(?:phone|mobile).*(?:already|registered|taken|exists)/i.test(rawMessage)) {
+      this.signupForm.controls.phoneNumber.markAsTouched();
+      this.phoneTaken.set(true);
+      return;
+    }
     if (error.status === 409 || /email(?: id)?.*(?:already exists|registered|taken)/i.test(rawMessage)) {
       this.signupForm.controls.email.markAsTouched();
       this.emailTaken.set(true);
       return;
     }
 
-    this.signupError.set(safeServerMessage(error, 'Account creation failed. Please try again.'));
+    this.signupError.set(
+      safeServerMessage(error, 'Account creation failed. Please check your details and try again.'),
+    );
   }
 
   private goAfterLogin(user: Parameters<typeof homeRouteFor>[0] & { companyAdmin?: boolean }): void {
@@ -504,14 +786,32 @@ export class LoginSignup {
     void this.router.navigate([homeRouteFor(user)]);
   }
 
-  private onSignupSuccess(): void {
-    this.signupCompleted.set(true);
+  /** Logs the new user in and opens the dashboard. */
+  private onSignupSuccess(email: string, password: string): void {
     this.clearInviteState();
     this.signupForm.reset();
 
-    void this.router
-      .navigate(['/auth'], { queryParams: { view: 'login' }, replaceUrl: true })
-      .then(() => this.scrollTo('login'));
+    this.auth
+      .login({ email, password, rememberMe: false })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (outcome) => {
+          if (outcome.twoFactorRequired) {
+            this.otpForm.reset();
+            this.otpError.set('');
+            this.twoFactor.set(outcome.challenge);
+            if (outcome.challenge.method === 'EMAIL') this.startOtpCooldown();
+            this.showView('login');
+            return;
+          }
+          this.goAfterLogin(outcome.user);
+        },
+        // Account exists but auto-login failed: fall back to the Login page.
+        error: () => {
+          this.signupCompleted.set(true);
+          void this.router.navigate(['/auth'], { queryParams: { view: 'login' }, replaceUrl: true });
+        },
+      });
   }
 
   /* ------------------------------------------------------------------------ */
@@ -524,7 +824,6 @@ export class LoginSignup {
 
     if (token) {
       this.loadInvite(token);
-      requestAnimationFrame(() => this.scrollTo('signup', 'auto'));
       return;
     }
 
@@ -534,11 +833,6 @@ export class LoginSignup {
     const pending = this.pendingSignup.pending();
     if (pending && pending.planId === planId) this.signupForm.patchValue(pending.account);
     if (params.get('registered')) this.signupCompleted.set(true);
-
-    const view = params.get('view');
-    if (view === 'login' || view === 'forgot') {
-      requestAnimationFrame(() => this.scrollTo(view, 'auto'));
-    }
   }
 
   /** Reads the plan picked on the website. Only a published plan is kept. */
@@ -816,9 +1110,7 @@ export class LoginSignup {
 
   private handleForgotError(error: unknown): void {
     if (error instanceof TimeoutError) {
-      this.forgotError.set(
-        'This is taking longer than expected. Please check your inbox or try again.',
-      );
+      this.forgotError.set('We could not complete your request. Please try again.');
       return;
     }
 

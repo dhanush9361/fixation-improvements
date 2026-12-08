@@ -1,37 +1,34 @@
-<main class="h-screen overflow-hidden bg-[#f4f4f4]">
+<main class="relative h-screen overflow-hidden bg-[#f4f4f4]">
+  <!-- Logo: top-right corner (one place for Signup / Login / Verify / Forgot) -->
+  <img src="imgcomponent/trans logo 1.png" alt="VativaHub" class="absolute right-8 top-6 z-20 h-12 w-auto sm:right-12 sm:top-8" />
+
   <div class="grid h-screen w-full grid-cols-1 md:grid-cols-[38%_62%]">
     <!-- Left: animated image columns (desktop only) -->
+    <!-- Rendered only on md+ screens (so mobile never downloads them); fades in and starts sliding only after all images are decoded -->
     <div class="relative hidden h-screen overflow-hidden bg-[#f4f4f4] md:block" aria-hidden="true">
-      <div class="absolute inset-0 flex gap-[12%] pl-[8%]">
+      @if (showSlides()) {
+      <div class="slides absolute inset-0 flex gap-[12%] pl-[8%]" [class.is-ready]="slidesReady()">
         <div class="image-column flex min-w-0 flex-1 flex-col gap-8 self-start pb-8">
-          <img src="imgcomponent/image1.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image2.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image3.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image4.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image1.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image2.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image3.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image4.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
+          @for (src of slideColumnDown; track $index) {
+            <img [src]="src" width="400" height="600" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" loading="eager" [attr.fetchpriority]="$index < 2 ? 'high' : null" alt="" />
+          }
         </div>
         <div class="image-column-reverse flex min-w-0 flex-1 flex-col gap-8 self-start pb-8">
-          <img src="imgcomponent/image4.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image3.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image2.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image1.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image4.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image3.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image2.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
-          <img src="imgcomponent/image1.jpg" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" alt="" />
+          @for (src of slideColumnUp; track $index) {
+            <img [src]="src" width="400" height="600" class="aspect-[2/3] w-full shrink-0 rounded-lg object-cover" decoding="async" loading="eager" alt="" />
+          }
         </div>
       </div>
+      }
     </div>
 
     <!-- Right: scrollable form column -->
-    <div class="relative h-screen overflow-hidden bg-[#f4f4f4]">
+    <div class="relative h-screen overflow-y-auto bg-[#f4f4f4]">
       <div class="form-column h-auto w-full">
         <!-- Sign Up -->
-        <section id="signup" class="flex h-screen min-h-screen w-full items-center px-2 py-3 sm:px-6 sm:py-5 md:px-4 md:py-12 lg:px-8" aria-labelledby="signup-title">
-          <form class="mx-auto w-full max-w-[520px]" [formGroup]="signupForm" (ngSubmit)="submitSignup()" novalidate>
+        @if (activeView() === 'signup') {
+        <section id="signup" class="flex min-h-screen w-full items-center px-2 py-3 sm:px-6 sm:py-5 md:px-4 md:py-12 lg:px-8" aria-labelledby="signup-title">
+          <form class="mx-auto w-full max-w-[520px]" [formGroup]="signupForm" (ngSubmit)="submitSignup()" (keydown)="onFormKeydown($event)" novalidate>
             <h1 id="signup-title" class="-ml-[0.05em] text-[64px] font-bold leading-none tracking-[-0.04em] text-[#e6e6e6] lg:text-[96px]">Sign Up</h1>
             <div class="mt-14">
               <h2 class="text-[28px] font-bold leading-tight text-[#383838]">Create your account</h2>
@@ -62,7 +59,7 @@
               <!-- First name -->
               <div class="relative">
                 <label class="sr-only" for="firstName">First Name</label>
-                <input id="firstName" formControlName="firstName" [maxlength]="limits.name" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333]" type="text" autocomplete="given-name" placeholder=" " [attr.aria-invalid]="fieldError('firstName') ? 'true' : null" /><span class="float-label" aria-hidden="true">First Name<span class="text-red-500">*</span></span>
+                <input id="firstName" formControlName="firstName" (input)="onNameInput('firstName', $event)" [maxlength]="limits.name" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333]" type="text" autocomplete="given-name" placeholder=" " [attr.aria-invalid]="fieldError('firstName') ? 'true' : null" /><span class="float-label" aria-hidden="true">First Name<span class="text-red-500">*</span></span>
                 @if (fieldError('firstName'); as message) {
                   <p class="absolute left-1 top-full z-10 mt-0.5 text-[9px] leading-tight text-red-600" role="alert">{{ message }}</p>
                 } @else if (signupControls.firstName.value.length === limits.name) {
@@ -73,7 +70,7 @@
               <!-- Last name -->
               <div class="relative">
                 <label class="sr-only" for="lastName">Last Name</label>
-                <input id="lastName" formControlName="lastName" [maxlength]="limits.name" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333]" type="text" autocomplete="family-name" placeholder=" " [attr.aria-invalid]="fieldError('lastName') ? 'true' : null" /><span class="float-label" aria-hidden="true">Last Name<span class="text-red-500">*</span></span>
+                <input id="lastName" formControlName="lastName" (input)="onNameInput('lastName', $event)" [maxlength]="limits.name" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333]" type="text" autocomplete="family-name" placeholder=" " [attr.aria-invalid]="fieldError('lastName') ? 'true' : null" /><span class="float-label" aria-hidden="true">Last Name<span class="text-red-500">*</span></span>
                 @if (fieldError('lastName'); as message) {
                   <p class="absolute left-1 top-full z-10 mt-0.5 text-[9px] leading-tight text-red-600" role="alert">{{ message }}</p>
                 } @else if (signupControls.lastName.value.length === limits.name) {
@@ -84,7 +81,7 @@
               <!-- Email -->
               <div class="relative">
                 <label class="sr-only" for="signupEmail">Email</label>
-                <input id="signupEmail" formControlName="email" [maxlength]="limits.signupEmail" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333] disabled:bg-neutral-100 disabled:text-neutral-500" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder=" " [attr.aria-invalid]="fieldError('email') ? 'true' : null" /><span class="float-label" aria-hidden="true">Email<span class="text-red-500">*</span></span>
+                <input id="signupEmail" formControlName="email" [maxlength]="limits.signupEmail" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333] disabled:bg-neutral-100 disabled:text-neutral-500" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder=" " [attr.aria-invalid]="fieldError('email') ? 'true' : null" /><span class="float-label" aria-hidden="true">Email<span class="text-red-500">*</span></span>
                 @if (signupControls.email.value.length === limits.signupEmail) {
                   <p class="absolute left-1 top-full z-10 mt-1 text-[10px] leading-tight text-red-600" role="status">Maximum {{ limits.signupEmail }} characters reached.</p>
                 } @else if (fieldError('email'); as message) {
@@ -97,7 +94,8 @@
                 <div class="flex gap-2">
                   <div class="relative w-[82px] shrink-0">
                     <label class="sr-only" for="countryCode">Country Code</label>
-                    <select id="countryCode" formControlName="countryCode" aria-label="Country code" class="h-10 w-full cursor-pointer appearance-none rounded-md border-0 bg-white pl-2 pr-6 text-xs text-[#333] outline-none focus:ring-2 focus:ring-neutral-300">
+                    <!-- 1st Enter = open dropdown, Enter after selecting = go to Ph.No -->
+                    <select id="countryCode" formControlName="countryCode" (change)="onSelectChange()" (blur)="onSelectBlur()" aria-label="Country code" class="h-10 w-full cursor-pointer appearance-none rounded-md border-0 bg-white pl-2 pr-6 text-xs text-[#333] outline-none focus:ring-2 focus:ring-neutral-300">
                       <option value="" disabled></option>
                       @for (code of countryCodes; track code) {
                         <option [value]="code">{{ code }}</option>
@@ -109,7 +107,7 @@
                     }
                   </div>
                   <label class="sr-only" for="phoneNumber">Phone Number</label>
-                  <div class="relative min-w-0 flex-1"><input id="phoneNumber" formControlName="phoneNumber" [maxlength]="limits.phoneInput" inputmode="numeric" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333]" type="tel" autocomplete="tel-national" placeholder=" " [attr.aria-invalid]="fieldError('phoneNumber') ? 'true' : null" /><span class="float-label" aria-hidden="true">Ph.No<span class="text-red-500">*</span></span></div>
+                  <div class="relative min-w-0 flex-1"><input id="phoneNumber" formControlName="phoneNumber" (input)="onPhoneInput($event)" [maxlength]="phoneMaxLength()" inputmode="numeric" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333]" type="tel" autocomplete="tel-national" placeholder=" " [attr.aria-invalid]="fieldError('phoneNumber') ? 'true' : null" /><span class="float-label" aria-hidden="true">Ph.No<span class="text-red-500">*</span></span></div>
                 </div>
                 @if (fieldError('countryCode'); as message) {
                   <p class="absolute left-1 top-full z-10 mt-0.5 text-[9px] leading-tight text-red-600" role="alert">{{ message }}</p>
@@ -162,15 +160,17 @@
               <button type="submit" [disabled]="submitting()" [attr.aria-busy]="submitting()" class="h-11 min-w-[190px] cursor-pointer rounded-full border border-transparent bg-white px-8 text-sm text-[#333] transition-all duration-300 ease-out enabled:hover:border-[#7fb9c7] enabled:hover:bg-[#4694A4] enabled:hover:text-[#f4fbfc] enabled:hover:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] enabled:focus-visible:border-[#7fb9c7] enabled:focus-visible:bg-[#4694A4] enabled:focus-visible:text-[#f4fbfc] enabled:focus-visible:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50">{{ submitting() ? 'Signing up…' : 'Sign up' }}</button>
               @if (signupCompleted()) { <p class="mt-3 text-xs text-emerald-700" role="status">Account created successfully. You can now log in.</p> }
               @if (signupError()) { <p class="mt-3 text-xs text-red-600" role="alert">{{ signupError() }}</p> }
-              <p class="mt-7 text-xs text-[#333]">Already have an account? <button type="button" class="cursor-pointer text-[#41ACC0CC] hover:underline" (click)="scrollTo('login')">Log in</button></p>
+              <p class="mt-7 text-xs text-[#333]">Already have an account? <button type="button" class="cursor-pointer text-[#41ACC0CC] hover:underline" (click)="showView('login')">Log in</button></p>
             </div>
           </form>
         </section>
+        }
 
         <!-- Login -->
-        <section id="login" class="flex h-screen min-h-screen w-full items-center px-2 py-3 sm:px-6 sm:py-5 md:px-4 md:py-12 lg:px-8" aria-labelledby="login-title">
+        @if (activeView() === 'login') {
+        <section id="login" class="flex min-h-screen w-full items-center px-2 py-3 sm:px-6 sm:py-5 md:px-4 md:py-12 lg:px-8" aria-labelledby="login-title">
           @if (twoFactor()) {
-          <form class="mx-auto w-full max-w-[520px]" [formGroup]="otpForm" (ngSubmit)="submitOtp()" novalidate>
+          <form class="mx-auto w-full max-w-[520px]" [formGroup]="otpForm" (ngSubmit)="submitOtp()" (keydown)="onFormKeydown($event)" novalidate>
             <h1 id="login-title" class="-ml-[0.06em] text-[64px] font-bold leading-none tracking-[-0.04em] text-[#e6e6e6] lg:text-[96px]">Verify</h1>
             <div class="mt-16">
               <h2 class="text-[28px] font-bold leading-tight text-[#383838]">Enter Verification Code</h2>
@@ -206,7 +206,7 @@
             </div>
           </form>
           } @else {
-          <form class="mx-auto w-full max-w-[520px]" [formGroup]="loginForm" (ngSubmit)="submitLogin()" novalidate>
+          <form class="mx-auto w-full max-w-[520px]" [formGroup]="loginForm" (ngSubmit)="submitLogin()" (keydown)="onFormKeydown($event)" novalidate>
             <h1 id="login-title" class="-ml-[0.06em] text-[64px] font-bold leading-none tracking-[-0.04em] text-[#e6e6e6] lg:text-[96px]">Log In</h1>
             <div class="mt-16">
               <h2 class="text-[28px] font-bold leading-tight text-[#383838]">Welcome Back</h2>
@@ -217,7 +217,7 @@
               <!-- Login email -->
               <div class="relative">
                 <label class="sr-only" for="loginEmail">Email ID</label>
-                <input id="loginEmail" formControlName="email" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333]" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" [maxlength]="limits.loginEmail" placeholder=" " /><span class="float-label" aria-hidden="true">Email ID<span class="text-red-500">*</span></span>
+                <input id="loginEmail" formControlName="email" (blur)="trimLoginEmail()" class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-[#333]" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" [maxlength]="limits.loginEmail" placeholder=" " /><span class="float-label" aria-hidden="true">Email ID<span class="text-red-500">*</span></span>
                 @if (loginForm.controls.email.touched && loginForm.controls.email.hasError('required')) {
                   <p class="absolute left-1 top-full mt-1 text-[10px] text-red-600" role="alert">Email ID is required.</p>
                 } @else if (loginForm.controls.email.value.length === limits.loginEmail) {
@@ -246,22 +246,24 @@
               <label class="flex cursor-pointer items-center gap-2">
                 <input type="checkbox" formControlName="rememberMe" class="h-4 w-4 cursor-pointer appearance-none rounded-sm bg-white outline-none checked:bg-[radial-gradient(circle,#41ACC0CC_0,#41ACC0CC_42%,transparent_48%)] focus-visible:ring-2 focus-visible:ring-neutral-300" />Remember Me
               </label>
-              <button type="button" class="cursor-pointer hover:underline" (click)="scrollTo('forgot')">Forgot Password?</button>
+              <button type="button" class="cursor-pointer hover:underline" (click)="showView('forgot')">Forgot Password?</button>
             </div>
 
             <div class="mt-10 text-center">
-              <button type="submit" [disabled]="loggingIn()" [attr.aria-busy]="loggingIn()" class="h-11 min-w-[190px] cursor-pointer rounded-full border border-transparent bg-white px-8 text-sm text-[#333] transition-all duration-300 ease-out enabled:hover:border-[#7fb9c7] enabled:hover:bg-[#4694A4] enabled:hover:text-[#f4fbfc] enabled:hover:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] enabled:focus-visible:border-[#7fb9c7] enabled:focus-visible:bg-[#4694A4] enabled:focus-visible:text-[#f4fbfc] enabled:focus-visible:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50">{{ loggingIn() ? 'Logging…' : 'Login' }}</button>
+              <button type="submit" [disabled]="loggingIn() || !loginForm.controls.email.value.trim() || !loginForm.controls.password.value" [attr.aria-busy]="loggingIn()" class="h-11 min-w-[190px] cursor-pointer rounded-full border border-transparent bg-white px-8 text-sm text-[#333] transition-all duration-300 ease-out enabled:hover:border-[#7fb9c7] enabled:hover:bg-[#4694A4] enabled:hover:text-[#f4fbfc] enabled:hover:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] enabled:focus-visible:border-[#7fb9c7] enabled:focus-visible:bg-[#4694A4] enabled:focus-visible:text-[#f4fbfc] enabled:focus-visible:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50">{{ loggingIn() ? 'Logging…' : 'Login' }}</button>
               @if (signupCompleted()) { <p class="mt-3 text-xs text-emerald-700" role="status">Account created successfully. You can now log in.</p> }
               @if (loginError()) { <p class="mt-3 text-xs text-red-600" role="alert">{{ loginError() }}</p> }
-              <p class="mt-7 text-xs text-[#333]">Don't have an account? <button type="button" class="cursor-pointer text-[#41ACC0CC] hover:underline" (click)="scrollTo('signup')">Sign up</button></p>
+              <p class="mt-7 text-xs text-[#333]">Don't have an account? <button type="button" class="cursor-pointer text-[#41ACC0CC] hover:underline" (click)="showView('signup')">Sign up</button></p>
             </div>
           </form>
           }
         </section>
+        }
 
         <!-- Forgot Password -->
-        <section id="forgot" class="flex h-screen min-h-screen w-full items-center px-2 py-3 sm:px-6 sm:py-5 md:px-4 md:py-12 lg:px-8" aria-labelledby="forgot-title">
-          <form class="mx-auto w-full max-w-[520px]" [formGroup]="forgotForm" (ngSubmit)="submitForgot()" [attr.aria-busy]="forgotSubmitting()" novalidate>
+        @if (activeView() === 'forgot') {
+        <section id="forgot" class="flex min-h-screen w-full items-center px-2 py-3 sm:px-6 sm:py-5 md:px-4 md:py-12 lg:px-8" aria-labelledby="forgot-title">
+          <form class="mx-auto w-full max-w-[520px]" [formGroup]="forgotForm" (ngSubmit)="submitForgot()" (keydown)="onFormKeydown($event)" [attr.aria-busy]="forgotSubmitting()" novalidate>
             <h1 id="forgot-title" class="-ml-[0.05em] text-[64px] font-bold leading-[.95] tracking-[-.04em] text-[#e6e6e6] lg:text-[96px]">Forgot<br />Password</h1>
             <div class="mt-8 sm:mt-12">
               <h2 class="text-[28px] font-bold leading-tight text-[#383838]">Let’s get you back in</h2>
@@ -270,7 +272,7 @@
 
             <div class="relative mt-8">
               <label class="sr-only" for="forgotEmail">Email ID</label>
-              <input id="forgotEmail" formControlName="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder=" " class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-neutral-500" /><span class="float-label" aria-hidden="true">Email ID<span class="text-red-500">*</span></span>
+              <input id="forgotEmail" formControlName="email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder=" " class="peer h-10 w-full rounded-md border-0 bg-white px-3 text-xs text-[#333] outline-none placeholder:text-neutral-500" /><span class="float-label" aria-hidden="true">Email ID<span class="text-red-500">*</span></span>
               @if ((forgotForm.controls.email.touched || forgotForm.controls.email.dirty || forgotSubmitted()) && forgotForm.controls.email.hasError('required')) {
                 <p class="absolute left-1 top-full mt-1 text-[10px] text-red-600" role="alert">Registered Email ID is required.</p>
               } @else if ((forgotForm.controls.email.touched || forgotForm.controls.email.dirty || forgotSubmitted()) && forgotForm.controls.email.hasError('email')) {
@@ -288,7 +290,7 @@
             }
 
             <div class="mt-10 flex justify-center gap-4">
-              <button type="button" (click)="scrollTo('login')" class="min-w-[150px] h-11 cursor-pointer rounded-full border border-transparent bg-white px-8 text-sm text-[#333] transition-all duration-300 ease-out enabled:hover:border-[#7fb9c7] enabled:hover:bg-[#4694A4] enabled:hover:text-[#f4fbfc] enabled:hover:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] enabled:focus-visible:border-[#7fb9c7] enabled:focus-visible:bg-[#4694A4] enabled:focus-visible:text-[#f4fbfc] enabled:focus-visible:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50">Cancel</button>
+              <button type="button" (click)="showView('login')" class="min-w-[150px] h-11 cursor-pointer rounded-full border border-transparent bg-white px-8 text-sm text-[#333] transition-all duration-300 ease-out enabled:hover:border-[#7fb9c7] enabled:hover:bg-[#4694A4] enabled:hover:text-[#f4fbfc] enabled:hover:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] enabled:focus-visible:border-[#7fb9c7] enabled:focus-visible:bg-[#4694A4] enabled:focus-visible:text-[#f4fbfc] enabled:focus-visible:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50">Cancel</button>
 
               @if (!forgotCompleted()) {
                 <button type="submit" [disabled]="forgotForm.invalid || forgotSubmitting()" class="min-w-[170px] h-11 cursor-pointer rounded-full border border-transparent bg-white px-8 text-sm text-[#333] transition-all duration-300 ease-out enabled:hover:border-[#7fb9c7] enabled:hover:bg-[#4694A4] enabled:hover:text-[#f4fbfc] enabled:hover:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] enabled:focus-visible:border-[#7fb9c7] enabled:focus-visible:bg-[#4694A4] enabled:focus-visible:text-[#f4fbfc] enabled:focus-visible:shadow-[0_8px_18px_-2px_rgba(70,160,180,0.65),0_3px_8px_rgba(120,200,215,0.3)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50">{{ forgotSubmitting() ? 'Sending…' : 'Send reset link' }}</button>
@@ -298,6 +300,7 @@
             </div>
           </form>
         </section>
+        }
       </div>
     </div>
   </div>
@@ -306,8 +309,8 @@
 <!-- Shared show/hide password icon -->
 <ng-template #eyeIcon let-visible>
   @if (visible) {
-    <svg viewBox="0 0 640 512" class="h-3.5 w-3.5 fill-current" aria-hidden="true"><path d="M39.9 16.9C30.6 9.8 17.2 11.5 10.1 20.8S4.7 43.5 14 50.6l592 448c9.3 7.1 22.7 5.3 29.8-4s5.3-22.7-4-29.8l-98.5-74.5c41.8-33.7 75.4-78.2 97.5-130.7 2.5-6 2.5-12.8 0-18.8C583.6 128.8 474.8 64 320 64c-42.3 0-80.8 4.8-115.8 13.9L39.9 16.9zM288.3 141.1c10.2-3.3 20.8-5.1 31.7-5.1 61.9 0 112 50.1 112 112 0 18.4-4.4 35.8-12.3 51.1l-46.1-34.9c1.6-5.2 2.4-10.6 2.4-16.2 0-30.9-25.1-56-56-56-2.2 0-4.3.1-6.4.4l-25.3-19.1zM149.4 121.8C79.6 154.2 31.7 208.7 9.2 240.8c-3 4.3-3 10.1 0 14.4C64.8 334.4 165.7 432 320 432c52.1 0 98.4-8.9 138.8-24.2l-57.4-43.4C376.1 376.9 348.4 384 320 384c-75.1 0-136-60.9-136-136 0-19.1 3.9-37.3 11-53.8l-45.6-34.5z"/></svg>
-  } @else {
     <svg viewBox="0 0 576 512" class="h-3.5 w-3.5 fill-current" aria-hidden="true"><path d="M288 80c-154.8 0-263.8 92.7-287.1 151.5a48 48 0 0 0 0 35C24.2 325.3 133.2 418 288 418s263.8-92.7 287.1-151.5a48 48 0 0 0 0-35C551.8 172.7 442.8 80 288 80zm0 288a120 120 0 1 1 0-240 120 120 0 0 1 0 240zm0-192a72 72 0 1 0 0 144 72 72 0 0 0 0-144z"/></svg>
+  } @else {
+    <svg viewBox="0 0 640 512" class="h-3.5 w-3.5 fill-current" aria-hidden="true"><path d="M39.9 16.9C30.6 9.8 17.2 11.5 10.1 20.8S4.7 43.5 14 50.6l592 448c9.3 7.1 22.7 5.3 29.8-4s5.3-22.7-4-29.8l-98.5-74.5c41.8-33.7 75.4-78.2 97.5-130.7 2.5-6 2.5-12.8 0-18.8C583.6 128.8 474.8 64 320 64c-42.3 0-80.8 4.8-115.8 13.9L39.9 16.9zM288.3 141.1c10.2-3.3 20.8-5.1 31.7-5.1 61.9 0 112 50.1 112 112 0 18.4-4.4 35.8-12.3 51.1l-46.1-34.9c1.6-5.2 2.4-10.6 2.4-16.2 0-30.9-25.1-56-56-56-2.2 0-4.3.1-6.4.4l-25.3-19.1zM149.4 121.8C79.6 154.2 31.7 208.7 9.2 240.8c-3 4.3-3 10.1 0 14.4C64.8 334.4 165.7 432 320 432c52.1 0 98.4-8.9 138.8-24.2l-57.4-43.4C376.1 376.9 348.4 384 320 384c-75.1 0-136-60.9-136-136 0-19.1 3.9-37.3 11-53.8l-45.6-34.5z"/></svg>
   }
 </ng-template>

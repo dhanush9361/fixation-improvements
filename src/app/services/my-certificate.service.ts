@@ -7,6 +7,8 @@ import { environment } from '../../environments/environment';
 import { CertificateTemplate, DEFAULT_CERTIFICATE_TEMPLATE } from '../certificate-module/certificate.model';
 import { ApiResponse } from '../course-module/course.model';
 
+export type CertificateStatus = 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | 'OVERDUE';
+
 /** One row of My Certificate. */
 export interface MyCertificateItem {
   id: number;
@@ -19,6 +21,14 @@ export interface MyCertificateItem {
   expiresAt: string | null;
   /** True once expiresAt has passed. */
   expired: boolean;
+  status: CertificateStatus;
+  /** Days until the expiry date; null = never expires. */
+  daysLeft: number | null;
+  overdueDays: number;
+  /** Renew was pressed and the course is not completed again yet. */
+  renewalInProgress: boolean;
+  /** Paid course: the learner pays again before the course restarts. */
+  paymentRequired: boolean;
 }
 
 /** What the API sends for one certificate: the tag values and the organization's design (null = never saved). */
@@ -57,6 +67,11 @@ export class MyCertificateService {
 
   list(): Observable<MyCertificateItem[]> {
     return this.http.get<ApiResponse<MyCertificateItem[]>>(this.url).pipe(map((res) => res.data ?? []));
+  }
+
+  /** Restarts the course of an expired certificate (safe to call again while the renewal is running). */
+  renew(id: number): Observable<void> {
+    return this.http.post<ApiResponse<null>>(`${this.url}/${id}/renew`, {}).pipe(map(() => undefined));
   }
 
   get(id: number): Observable<MyCertificateDetail> {

@@ -78,3 +78,30 @@ textarea.peer:focus,
 textarea.peer:not(:placeholder-shown) {
   padding-top: 14px;
 }
+
+.pf-field,
+.pf-trigger {
+  background-color: #f4f4f4 !important;
+}
+
+.pf-trigger:hover {
+  background-color: #eeeeee !important;
+}
+
+.pf-field:focus,
+.pf-trigger:focus-visible {
+  background-color: #ffffff !important;
+}
+
+.pf-field:disabled {
+  background-color: #ececec !important;
+}
+
+/* Chrome autofill: hold the original colours instead of switching to its blue */
+.pf-field:-webkit-autofill,
+.pf-field:-webkit-autofill:hover,
+.pf-field:-webkit-autofill:focus {
+  -webkit-text-fill-color: #353a3d;
+  caret-color: #353a3d;
+  transition: background-color 600000s 0s, color 600000s 0s;
+}

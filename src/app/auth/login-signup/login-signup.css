@@ -1,12 +1,29 @@
-/* Sliding image columns - tuned for smooth, hang-free playback */
+/* ------------------------------------------------------------------ */
+/* Sliding image columns - tuned for smooth, hang-free playback        */
+/* ------------------------------------------------------------------ */
+
+/* Hidden + paused until every image is decoded (TS sets .is-ready) */
+.slides {
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+
+.slides.is-ready {
+  opacity: 1;
+}
+
+.slides:not(.is-ready) .image-column,
+.slides:not(.is-ready) .image-column-reverse {
+  animation-play-state: paused;
+}
+
 .image-column,
 .image-column-reverse {
-  --slide-duration: 10s;
+  --slide-duration: 40s;
   will-change: transform;
   contain: layout paint style;
   backface-visibility: hidden;
   transform: translate3d(0, 0, 0);
-  -webkit-font-smoothing: antialiased;
 }
 
 .image-column {
@@ -15,6 +32,14 @@
 
 .image-column-reverse {
   animation: leftBottomTop var(--slide-duration) linear infinite;
+}
+
+/* Images never get picked / dragged while sliding */
+.image-column img,
+.image-column-reverse img {
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
 }
 
 /* TOP → DOWN */
@@ -49,7 +74,7 @@
   top: 50%;
   transform: translateY(-50%);
   padding: 0;
-  font-size: 12px;
+  font-size: 14px;
   color: #333;
   pointer-events: none;
   transition: all 200ms;
@@ -61,7 +86,7 @@
   top: var(--notch-top);
   transform: none;
   padding: 0 11px 3px 9px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   background: var(--label-bg);
   border-radius: 0 0 var(--notch-r) var(--notch-r);

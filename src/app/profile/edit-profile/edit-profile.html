@@ -1,3 +1,5 @@
+
+
 <main class="relative z-10 w-full px-4 pb-7 sm:px-6 lg:px-10">
 <section class="w-full" aria-labelledby="profile-title">
   <h1 id="profile-title" class="px-1.5 pb-[11px] pt-[14px] text-[13px] font-normal text-[#4a4f52]">
@@ -8,12 +10,13 @@
     class="flex w-full flex-col gap-6 rounded-[14px] bg-white p-5 lg:flex-row lg:gap-[26px] lg:pl-[27px]"
     [formGroup]="form"
     (ngSubmit)="saveProfile()"
+    (keydown.enter)="onFormEnter($event)"
     novalidate
   >
     <!-- ============ FORM ============ -->
     <div class="flex min-w-0 flex-1 flex-col">
       <div class="grid grid-cols-2 gap-x-[19px] gap-y-5 sm:grid-cols-4">
-        <!-- First Name -->
+        <!-- First Name (letters only) -->
         <div class="col-span-2">
           <div class="relative">
             <input
@@ -21,21 +24,23 @@
               formControlName="firstName"
               type="text"
               autocomplete="given-name"
-              maxlength="50"
+              maxlength="100"
               placeholder=" "
               required
+              (input)="restrictInput($event, 'firstName')"
               [attr.aria-invalid]="fieldError('firstName') ? 'true' : null"
               [attr.aria-describedby]="fieldError('firstName') ? 'firstName-error' : null"
-              class="peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
+              class="pf-field peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] pl-[18px] pr-16 text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
             />
             <label for="firstName" class="float-label">First Name<span class="text-[#e5484d]">*</span></label>
+            <span class="pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2 text-[11px] text-[#91979a]" aria-hidden="true">{{ form.controls.firstName.value.length }}/{{ limits.name }}</span>
           </div>
           @if (fieldError('firstName'); as error) {
             <span id="firstName-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
           }
         </div>
 
-        <!-- Last Name -->
+        <!-- Last Name (letters only) -->
         <div class="col-span-2">
           <div class="relative">
             <input
@@ -43,14 +48,16 @@
               formControlName="lastName"
               type="text"
               autocomplete="family-name"
-              maxlength="50"
+              maxlength="100"
               placeholder=" "
               required
+              (input)="restrictInput($event, 'lastName')"
               [attr.aria-invalid]="fieldError('lastName') ? 'true' : null"
               [attr.aria-describedby]="fieldError('lastName') ? 'lastName-error' : null"
-              class="peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
+              class="pf-field peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] pl-[18px] pr-16 text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
             />
             <label for="lastName" class="float-label">Last Name<span class="text-[#e5484d]">*</span></label>
+            <span class="pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2 text-[11px] text-[#91979a]" aria-hidden="true">{{ form.controls.lastName.value.length }}/{{ limits.name }}</span>
           </div>
           @if (fieldError('lastName'); as error) {
             <span id="lastName-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
@@ -70,9 +77,10 @@
               required
               [attr.aria-invalid]="fieldError('email') ? 'true' : null"
               [attr.aria-describedby]="fieldError('email') ? 'email-error' : null"
-              class="peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
+              class="pf-field peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] pl-[18px] pr-16 text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
             />
             <label for="email" class="float-label">Email ID<span class="text-[#e5484d]">*</span></label>
+            <span class="pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2 text-[11px] text-[#91979a]" aria-hidden="true">{{ form.controls.email.value.length }}/{{ limits.email }}</span>
           </div>
           @if (fieldError('email'); as error) {
             <span id="email-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
@@ -80,98 +88,117 @@
         </div>
 
         <!-- Department (editable by admin; read-only for the user) -->
-                  <div class="col-span-2">
-            <div class="relative">
-              <input
-                id="department"
-                formControlName="department"
-                type="text"
-                maxlength="100"
-                placeholder=" "
-                [attr.aria-invalid]="fieldError('department') ? 'true' : null"
-                [attr.aria-describedby]="fieldError('department') ? 'department-error' : null"
-                class="peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318] disabled:cursor-not-allowed disabled:bg-[#ececec] disabled:text-[#7a7f82]"
-              />
-              <label for="department" class="float-label">Department</label>
-            </div>
-            @if (fieldError('department'); as error) {
-              <span id="department-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
-            }
+        <div class="col-span-2">
+          <div class="relative">
+            <input
+              id="department"
+              formControlName="department"
+              type="text"
+              maxlength="100"
+              placeholder=" "
+              [attr.aria-invalid]="fieldError('department') ? 'true' : null"
+              [attr.aria-describedby]="fieldError('department') ? 'department-error' : null"
+              class="pf-field peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] pl-[18px] pr-16 text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318] disabled:cursor-not-allowed disabled:bg-[#ececec] disabled:text-[#7a7f82]"
+            />
+            <label for="department" class="float-label">Department</label>
+            <span class="pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2 text-[11px] text-[#91979a]" aria-hidden="true">{{ form.controls.department.value.length }}/{{ limits.department }}</span>
           </div>
-        
+          @if (fieldError('department'); as error) {
+            <span id="department-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
+          }
+        </div>
 
         <!-- Organization Name (editable by admin; read-only for the user) -->
-                  <div class="col-span-2">
-            <div class="relative">
-              <input
-                id="organizationName"
-                formControlName="organizationName"
-                type="text"
-                maxlength="500"
-                placeholder=" "
-                [attr.aria-invalid]="fieldError('organizationName') ? 'true' : null"
-                [attr.aria-describedby]="fieldError('organizationName') ? 'organizationName-error' : null"
-                class="peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318] disabled:cursor-not-allowed disabled:bg-[#ececec] disabled:text-[#7a7f82]"
-              />
-              <label for="organizationName" class="float-label">Organization Name</label>
-            </div>
-            @if (fieldError('organizationName'); as error) {
-              <span id="organizationName-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
-            }
+        <div class="col-span-2">
+          <div class="relative">
+            <input
+              id="organizationName"
+              formControlName="organizationName"
+              type="text"
+              maxlength="100"
+              placeholder=" "
+              [attr.aria-invalid]="fieldError('organizationName') ? 'true' : null"
+              [attr.aria-describedby]="fieldError('organizationName') ? 'organizationName-error' : null"
+              class="pf-field peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] pl-[18px] pr-16 text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318] disabled:cursor-not-allowed disabled:bg-[#ececec] disabled:text-[#7a7f82]"
+            />
+            <label for="organizationName" class="float-label">Organization Name</label>
+            <span class="pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2 text-[11px] text-[#91979a]" aria-hidden="true">{{ form.controls.organizationName.value.length }}/{{ limits.organization }}</span>
           </div>
-        
+          @if (fieldError('organizationName'); as error) {
+            <span id="organizationName-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
+          }
+        </div>
 
-        <!-- Time Zone (custom dropdown) -->
+        <!-- Time Zone (custom dropdown with search) -->
         <div class="relative col-span-2" (click)="$event.stopPropagation()">
           <button
             type="button"
             id="timeZone"
-            class="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-left text-sm text-[#4a4f52] outline-none transition hover:bg-[#eeeeee] focus-visible:border-[#54b4c3] focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-[#54b4c3]/20"
+            class="pf-trigger flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-left text-sm text-[#4a4f52] outline-none transition hover:bg-[#eeeeee] focus-visible:border-[#54b4c3] focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-[#54b4c3]/20"
             aria-label="Time Zone"
             aria-haspopup="menu"
             aria-controls="timeZone-options"
             [attr.aria-expanded]="openDropdown() === 'timeZone'"
             (click)="toggleDropdown('timeZone')"
+            (keydown)="onTriggerKeydown($event, 'timeZone')"
           >
-            <span class="min-w-0 flex-1 truncate">{{ form.controls.timeZone.value ? form.controls.timeZone.value.replaceAll('_', ' ') : 'Time Zone' }}</span>
+            <span class="min-w-0 flex-1 truncate">{{ form.controls.timeZone.value ? timeZoneLabel(form.controls.timeZone.value) : 'Time Zone' }}</span>
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0 fill-none stroke-[#777] transition-transform duration-200" [class.rotate-180]="openDropdown() === 'timeZone'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
           @if (openDropdown() === 'timeZone') {
-            <div id="timeZone-options" class="absolute left-0 top-[calc(100%+4px)] z-50 max-h-52 w-full overflow-y-auto rounded-lg border border-neutral-100 bg-white py-1 shadow-xl" role="menu" aria-label="Time Zone">
-              @for (timeZone of timeZones; track timeZone) {
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="block min-h-9 w-full cursor-pointer px-3 text-left text-[13px] text-[#4a4f52] outline-none hover:bg-[#f6f6f6] focus-visible:bg-[#eef8fa]"
-                  [class.font-semibold]="form.controls.timeZone.value === timeZone"
-                  (click)="chooseOption('timeZone', timeZone)"
-                >{{ timeZone.replaceAll('_', ' ') }}</button>
-              }
+            <div class="absolute left-0 top-[calc(100%+4px)] z-50 w-full rounded-lg border border-neutral-100 bg-white shadow-xl">
+              <div class="border-b border-neutral-100 p-2">
+                <input
+                  id="timeZone-search"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Search time zone"
+                  aria-label="Search time zone"
+                  class="h-8 w-full rounded-md bg-[#f4f4f4] px-3 text-[13px] text-[#353a3d] outline-none focus:ring-2 focus:ring-[#54b4c3]/40"
+                  [value]="dropdownSearch()"
+                  (input)="onSearchInput($event)"
+                  (keydown)="onSearchKeydown($event, 'timeZone')"
+                />
+              </div>
+              <div id="timeZone-options" class="max-h-44 overflow-y-auto py-1" role="menu" aria-label="Time Zone">
+                @for (timeZone of filteredTimeZones(); track timeZone.value; let i = $index) {
+                  <button
+                    type="button"
+                    role="menuitem"
+                    [id]="'timeZone-option-' + i"
+                    class="block min-h-9 w-full cursor-pointer px-3 text-left text-[13px] text-[#4a4f52] outline-none hover:bg-[#f6f6f6] focus-visible:bg-[#eef8fa]"
+                    [class.bg-[#eef8fa]]="activeIndex() === i"
+                    [class.font-semibold]="form.controls.timeZone.value === timeZone.value"
+                    (click)="chooseOption('timeZone', timeZone.value)"
+                  >{{ timeZone.label }}</button>
+                } @empty {
+                  <p class="px-3 py-2 text-[13px] text-[#91979a]">No results found</p>
+                }
+              </div>
             </div>
           }
         </div>
 
         <!-- Organization Address (editable by admin; read-only for the user) -->
-                  <div class="col-span-2 sm:col-span-4">
-            <div class="relative">
-              <textarea
-                id="organizationAddress"
-                formControlName="organizationAddress"
-                autocomplete="off"
-                maxlength="500"
-                placeholder=" "
-                [attr.aria-invalid]="fieldError('organizationAddress') ? 'true' : null"
-                [attr.aria-describedby]="fieldError('organizationAddress') ? 'organizationAddress-error' : null"
-                class="peer block h-[74px] w-full resize-none rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] pb-6 pt-[14px] text-sm text-[#353a3d] outline-none focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318] disabled:cursor-not-allowed disabled:bg-[#ececec] disabled:text-[#7a7f82]"
-              ></textarea>
-              <label for="organizationAddress" class="float-label float-label-area">OrganizationAddress</label>
-              <span class="pointer-events-none absolute bottom-2 right-[18px] text-[11px] text-[#91979a]">Maximum 500 characters</span>
-            </div>
-            @if (fieldError('organizationAddress'); as error) {
-              <span id="organizationAddress-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
-            }
+        <div class="col-span-2 sm:col-span-4">
+          <div class="relative">
+            <textarea
+              id="organizationAddress"
+              formControlName="organizationAddress"
+              autocomplete="off"
+              maxlength="500"
+              placeholder=" "
+              [attr.aria-invalid]="fieldError('organizationAddress') ? 'true' : null"
+              [attr.aria-describedby]="fieldError('organizationAddress') ? 'organizationAddress-error' : null"
+              class="pf-field peer block h-[74px] w-full resize-none rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] pb-6 pt-[14px] text-sm text-[#353a3d] outline-none focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318] disabled:cursor-not-allowed disabled:bg-[#ececec] disabled:text-[#7a7f82]"
+            ></textarea>
+            <label for="organizationAddress" class="float-label float-label-area">OrganizationAddress</label>
+            <span class="pointer-events-none absolute bottom-2 right-[18px] text-[11px] text-[#91979a]">{{ form.controls.organizationAddress.value.length }}/{{ limits.address }}</span>
           </div>
-        
+          @if (fieldError('organizationAddress'); as error) {
+            <span id="organizationAddress-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
+          }
+        </div>
 
         <!-- Personal Address -->
         <div class="col-span-2 sm:col-span-4">
@@ -184,73 +211,113 @@
               placeholder=" "
               [attr.aria-invalid]="fieldError('personalAddress') ? 'true' : null"
               [attr.aria-describedby]="fieldError('personalAddress') ? 'personalAddress-error' : null"
-              class="peer block h-[74px] w-full resize-none rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] pb-6 pt-[14px] text-sm text-[#353a3d] outline-none focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
+              class="pf-field peer block h-[74px] w-full resize-none rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] pb-6 pt-[14px] text-sm text-[#353a3d] outline-none focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
             ></textarea>
             <label for="personalAddress" class="float-label float-label-area">Personal Address</label>
-            <span class="pointer-events-none absolute bottom-2 right-[18px] text-[11px] text-[#91979a]">Maximum 500 characters</span>
+            <span class="pointer-events-none absolute bottom-2 right-[18px] text-[11px] text-[#91979a]">{{ form.controls.personalAddress.value.length }}/{{ limits.address }}</span>
           </div>
           @if (fieldError('personalAddress'); as error) {
             <span id="personalAddress-error" class="mt-1 block text-[11px] font-medium text-[#a3211a]" role="alert">{{ error }}</span>
           }
         </div>
 
-        <!-- Country (custom dropdown) -->
+        <!-- Country (custom dropdown with search) -->
         <div class="relative col-span-1" (click)="$event.stopPropagation()">
           <button
             type="button"
             id="country"
-            class="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-left text-sm text-[#4a4f52] outline-none transition hover:bg-[#eeeeee] focus-visible:border-[#54b4c3] focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-[#54b4c3]/20"
+            class="pf-trigger flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-left text-sm text-[#4a4f52] outline-none transition hover:bg-[#eeeeee] focus-visible:border-[#54b4c3] focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-[#54b4c3]/20"
             aria-label="Country"
             aria-haspopup="menu"
             aria-controls="country-options"
             [attr.aria-expanded]="openDropdown() === 'country'"
             (click)="toggleDropdown('country')"
+            (keydown)="onTriggerKeydown($event, 'country')"
           >
             <span class="min-w-0 flex-1 truncate">{{ form.controls.country.value || 'Country' }}</span>
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0 fill-none stroke-[#777] transition-transform duration-200" [class.rotate-180]="openDropdown() === 'country'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
           @if (openDropdown() === 'country') {
-            <div id="country-options" class="absolute bottom-[calc(100%+4px)] left-0 z-50 max-h-52 w-full min-w-44 overflow-y-auto rounded-lg border border-neutral-100 bg-white py-1 shadow-xl" role="menu" aria-label="Country">
-              @for (country of countryOptions; track country) {
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="block min-h-9 w-full cursor-pointer px-3 text-left text-[13px] text-[#4a4f52] outline-none hover:bg-[#f6f6f6] focus-visible:bg-[#eef8fa]"
-                  [class.font-semibold]="form.controls.country.value === country"
-                  (click)="chooseOption('country', country)"
-                >{{ country }}</button>
-              }
+            <div class="absolute bottom-[calc(100%+4px)] left-0 z-50 w-full min-w-44 rounded-lg border border-neutral-100 bg-white shadow-xl">
+              <div class="border-b border-neutral-100 p-2">
+                <input
+                  id="country-search"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Search country"
+                  aria-label="Search country"
+                  class="h-8 w-full rounded-md bg-[#f4f4f4] px-3 text-[13px] text-[#353a3d] outline-none focus:ring-2 focus:ring-[#54b4c3]/40"
+                  [value]="dropdownSearch()"
+                  (input)="onSearchInput($event)"
+                  (keydown)="onSearchKeydown($event, 'country')"
+                />
+              </div>
+              <div id="country-options" class="max-h-44 overflow-y-auto py-1" role="menu" aria-label="Country">
+                @for (country of filteredCountries(); track country; let i = $index) {
+                  <button
+                    type="button"
+                    role="menuitem"
+                    [id]="'country-option-' + i"
+                    class="block min-h-9 w-full cursor-pointer px-3 text-left text-[13px] text-[#4a4f52] outline-none hover:bg-[#f6f6f6] focus-visible:bg-[#eef8fa]"
+                    [class.bg-[#eef8fa]]="activeIndex() === i"
+                    [class.font-semibold]="form.controls.country.value === country"
+                    (click)="chooseOption('country', country)"
+                  >{{ country }}</button>
+                } @empty {
+                  <p class="px-3 py-2 text-[13px] text-[#91979a]">No results found</p>
+                }
+              </div>
             </div>
           }
         </div>
 
-        <!-- State (dropdown when the country has a state list, text box otherwise) -->
+        <!-- State (dropdown with search showing only the selected country's states; text box until a country is chosen) -->
         @if (stateOptions().length) {
           <div class="relative col-span-1" (click)="$event.stopPropagation()">
             <button
               type="button"
               id="state"
-              class="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-left text-sm text-[#4a4f52] outline-none transition hover:bg-[#eeeeee] focus-visible:border-[#54b4c3] focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-[#54b4c3]/20"
+              class="pf-trigger flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-left text-sm text-[#4a4f52] outline-none transition hover:bg-[#eeeeee] focus-visible:border-[#54b4c3] focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-[#54b4c3]/20"
               aria-label="State"
               aria-haspopup="menu"
               aria-controls="state-options"
               [attr.aria-expanded]="openDropdown() === 'state'"
               (click)="toggleDropdown('state')"
+              (keydown)="onTriggerKeydown($event, 'state')"
             >
               <span class="min-w-0 flex-1 truncate">{{ form.controls.state.value || 'State' }}</span>
               <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0 fill-none stroke-[#777] transition-transform duration-200" [class.rotate-180]="openDropdown() === 'state'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </button>
             @if (openDropdown() === 'state') {
-              <div id="state-options" class="absolute left-0 top-[calc(100%+4px)] z-50 max-h-52 w-full min-w-44 overflow-y-auto rounded-lg border border-neutral-100 bg-white py-1 shadow-xl" role="menu" aria-label="State">
-                @for (state of stateOptions(); track state) {
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class="block min-h-9 w-full cursor-pointer px-3 text-left text-[13px] text-[#4a4f52] outline-none hover:bg-[#f6f6f6] focus-visible:bg-[#eef8fa]"
-                    [class.font-semibold]="form.controls.state.value === state"
-                    (click)="chooseOption('state', state)"
-                  >{{ state }}</button>
-                }
+              <div class="absolute left-0 top-[calc(100%+4px)] z-50 w-full min-w-44 rounded-lg border border-neutral-100 bg-white shadow-xl">
+                <div class="border-b border-neutral-100 p-2">
+                  <input
+                    id="state-search"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Search state"
+                    aria-label="Search state"
+                    class="h-8 w-full rounded-md bg-[#f4f4f4] px-3 text-[13px] text-[#353a3d] outline-none focus:ring-2 focus:ring-[#54b4c3]/40"
+                    [value]="dropdownSearch()"
+                    (input)="onSearchInput($event)"
+                    (keydown)="onSearchKeydown($event, 'state')"
+                  />
+                </div>
+                <div id="state-options" class="max-h-44 overflow-y-auto py-1" role="menu" aria-label="State">
+                  @for (state of filteredStates(); track state; let i = $index) {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      [id]="'state-option-' + i"
+                      class="block min-h-9 w-full cursor-pointer px-3 text-left text-[13px] text-[#4a4f52] outline-none hover:bg-[#f6f6f6] focus-visible:bg-[#eef8fa]"
+                      [class.bg-[#eef8fa]]="activeIndex() === i"
+                      [class.font-semibold]="form.controls.state.value === state"
+                      (click)="chooseOption('state', state)"
+                    >{{ state }}</button>
+                  } @empty {
+                    <p class="px-3 py-2 text-[13px] text-[#91979a]">No results found</p>
+                  }
+                </div>
               </div>
             }
           </div>
@@ -261,8 +328,9 @@
               formControlName="state"
               type="text"
               autocomplete="address-level1"
+              maxlength="100"
               placeholder=" "
-              class="peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20"
+              class="pf-field peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20"
             />
             <label for="state" class="float-label">State</label>
           </div>
@@ -275,8 +343,9 @@
             formControlName="city"
             type="text"
             autocomplete="address-level2"
+            maxlength="100"
             placeholder=" "
-            class="peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20"
+            class="pf-field peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20"
           />
           <label for="city" class="float-label">City</label>
         </div>
@@ -293,7 +362,7 @@
               placeholder=" "
               [attr.aria-invalid]="fieldError('postalCode') ? 'true' : null"
               [attr.aria-describedby]="fieldError('postalCode') ? 'postalCode-error' : null"
-              class="peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
+              class="pf-field peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
             />
             <label for="postalCode" class="float-label">Postal Code</label>
           </div>
@@ -310,7 +379,7 @@
               <button
                 type="button"
                 id="countryCode"
-                class="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-left text-sm text-[#4a4f52] outline-none transition hover:bg-[#eeeeee] focus-visible:border-[#54b4c3] focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
+                class="pf-trigger flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-left text-sm text-[#4a4f52] outline-none transition hover:bg-[#eeeeee] focus-visible:border-[#54b4c3] focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
                 aria-label="Country Code"
                 aria-haspopup="menu"
                 aria-controls="countryCode-options"
@@ -341,7 +410,7 @@
             }
           </div>
 
-          <!-- Phone Number (right after the country code) -->
+          <!-- Phone Number (digits only, right after the country code) -->
           <div class="min-w-0 flex-1">
             <div class="relative">
               <input
@@ -353,9 +422,10 @@
                 [attr.maxlength]="limits.phoneInput"
                 placeholder=" "
                 required
+                (input)="restrictInput($event, 'phoneNumber')"
                 [attr.aria-invalid]="fieldError('phoneNumber') ? 'true' : null"
                 [attr.aria-describedby]="fieldError('phoneNumber') ? 'phoneNumber-error' : null"
-                class="peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
+                class="pf-field peer h-11 w-full rounded-[14px] border border-transparent bg-[#f4f4f4] px-[18px] text-sm text-[#353a3d] outline-none transition-all focus:border-[#54b4c3] focus:bg-white focus:ring-[3px] focus:ring-[#54b4c3]/20 aria-[invalid=true]:border-[#b42318]"
               />
               <label for="phoneNumber" class="float-label">Ph.No<span class="text-[#e5484d]">*</span></label>
             </div>
@@ -368,8 +438,8 @@
 
       <!-- Actions -->
       <div class="mt-6 flex justify-center gap-5 lg:mt-auto lg:pt-6">
-        <button type="button" (click)="cancel()" class="h-[29px] w-[123px] cursor-pointer rounded-full bg-[#f1f2f2] text-xs font-medium text-[#3d4144] transition hover:bg-[#e6e8e8] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#267a89]/45">Cancel</button>
-        <button type="submit" [disabled]="saving()" class="h-[29px] w-[123px] cursor-pointer rounded-full bg-[#62bccb] text-xs font-medium text-white transition hover:bg-[#52a9b8] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#267a89]/45 disabled:cursor-not-allowed disabled:opacity-60">Save</button>
+        <button type="button" data-no-enter-save (click)="cancel()" class="h-[29px] w-[123px] cursor-pointer rounded-full bg-[#f1f2f2] text-xs font-medium text-[#3d4144] transition hover:bg-[#e6e8e8] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#267a89]/45">Cancel</button>
+        <button type="submit" data-no-enter-save [disabled]="saving()" class="h-[29px] w-[123px] cursor-pointer rounded-full bg-[#62bccb] text-xs font-medium text-white transition hover:bg-[#52a9b8] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#267a89]/45 disabled:cursor-not-allowed disabled:opacity-60">Save</button>
       </div>
 
       @if (saveError()) {
@@ -398,21 +468,30 @@
                 <span aria-hidden="true">{{ initials() }}</span>
               }
             </div>
-            <details class="absolute bottom-2 right-2">
-              <summary class="grid size-7 cursor-pointer list-none place-items-center rounded-full bg-white text-slate-700 shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label="Edit profile and background pictures">
+
+            <!-- Hidden file choosers (kept outside the popup so they survive it closing) -->
+            <input #profileFile class="sr-only" type="file" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true" (change)="onProfilePictureSelected($event)" />
+            <input #backgroundFile class="sr-only" type="file" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true" (change)="onBackgroundPictureSelected($event)" />
+
+            <!-- Pencil icon: the popup closes on any outside click, Esc, or after picking an option -->
+            <div class="absolute bottom-2 right-2" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="grid size-7 cursor-pointer place-items-center rounded-full bg-white text-slate-700 shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                aria-label="Edit profile and background pictures"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="pictureMenuOpen()"
+                (click)="togglePictureMenu()"
+              >
                 <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
-              </summary>
-              <div class="absolute left-0 top-full z-50 mt-2 min-w-48 rounded-md bg-white py-1 text-slate-800 shadow-lg">
-                <label class="block cursor-pointer px-3 py-2 text-sm hover:bg-slate-100 focus-within:bg-slate-100">
-                  Edit Profile Picture
-                  <input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" (change)="onProfilePictureSelected($event)" />
-                </label>
-                <label class="block cursor-pointer px-3 py-2 text-sm hover:bg-slate-100 focus-within:bg-slate-100">
-                  Edit Background Picture
-                  <input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" (change)="onBackgroundPictureSelected($event)" />
-                </label>
-              </div>
-            </details>
+              </button>
+              @if (pictureMenuOpen()) {
+                <div role="menu" aria-label="Edit pictures" class="absolute left-0 top-full z-50 mt-2 min-w-48 rounded-md bg-white py-1 text-slate-800 shadow-lg">
+                  <button type="button" role="menuitem" class="block w-full cursor-pointer px-3 py-2 text-left text-sm hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none" (click)="choosePicture(profileFile)">Edit Profile Picture</button>
+                  <button type="button" role="menuitem" class="block w-full cursor-pointer px-3 py-2 text-left text-sm hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none" (click)="choosePicture(backgroundFile)">Edit Background Picture</button>
+                </div>
+              }
+            </div>
           </div>
 
           <div class="min-w-0">
@@ -428,10 +507,10 @@
 
         <!-- Details -->
         <dl class="mt-5 flex flex-col gap-4 text-[13px] leading-[18px]">
-                      <div class="grid grid-cols-[129px_1fr]"><dt>Department :</dt><dd class="m-0 break-words">{{ form.controls.department.value || 'Not provided' }}</dd></div>
+          <div class="grid grid-cols-[129px_1fr]"><dt>Department :</dt><dd class="m-0 break-words">{{ form.controls.department.value || 'Not provided' }}</dd></div>
           <div class="grid grid-cols-[129px_1fr]"><dt>Organization :</dt><dd class="m-0 break-words">{{ form.controls.organizationName.value || 'Not provided' }}</dd></div>
-          
-          <div class="grid grid-cols-[129px_1fr]"><dt>Time Zone :</dt><dd class="m-0 break-words">{{ form.controls.timeZone.value || 'Not provided' }}</dd></div>
+
+          <div class="grid grid-cols-[129px_1fr]"><dt>Time Zone :</dt><dd class="m-0 break-words">{{ form.controls.timeZone.value ? timeZoneLabel(form.controls.timeZone.value) : 'Not provided' }}</dd></div>
           <div class="grid grid-cols-[129px_1fr]"><dt>Address :</dt><dd class="m-0 break-words">{{ form.controls.personalAddress.value || 'Not provided' }}</dd></div>
           <div class="grid grid-cols-[129px_1fr]"><dt>Country :</dt><dd class="m-0 break-words">{{ form.controls.country.value || 'Not provided' }}</dd></div>
           <div class="grid grid-cols-[129px_1fr]"><dt>State :</dt><dd class="m-0 break-words">{{ form.controls.state.value || 'Not provided' }}</dd></div>

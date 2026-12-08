@@ -1,6 +1,11 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { switchMap } from 'rxjs/operators';
 
+import { Router } from '@angular/router';
+
+import { CourseCheckoutService } from '../../services/course-checkout.service';
+import { CourseManagementService } from '../../services/course-management.service';
 import { CertificateTagKey } from '../certificate.model';
 import { MyCertificateDetail, MyCertificateItem, MyCertificateService } from '../../services/my-certificate.service';
 import { CertificateView } from '../certificate-view/certificate-view';
@@ -16,6 +21,8 @@ const A4_RATIO = 1.4142;
  * Learner profile -> My Certificate: the certificates earned by completing courses.
  * Preview opens the certificate in the page itself (no popup), sized to fit the screen without scrolling.
  * Download saves it as a PDF.
+ * Renew (expired certificates only) restarts the course, after a new payment when the course is paid;
+ * completing it again gives a new certificate.
  * The certificate is drawn from the organization's certificate design (set up by the admin).
  */
 @Component({
@@ -31,10 +38,17 @@ const A4_RATIO = 1.4142;
 })
 export class MyCertificate implements OnInit {
   private readonly api = inject(MyCertificateService);
+  private readonly courses = inject(CourseManagementService);
+  private readonly checkout = inject(CourseCheckoutService);
+  private readonly router = inject(Router);
 
   protected readonly items = signal<MyCertificateItem[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
+
+  // ---------- renew ----------
+  protected readonly renewingId = signal<number | null>(null);
+  protected readonly renewError = signal<string | null>(null);
 
   // ---------- preview ----------
   protected readonly previewFor = signal<MyCertificateItem | null>(null);
@@ -76,6 +90,91 @@ export class MyCertificate implements OnInit {
         this.loadError.set(this.messageOf(error, 'Your certificates could not be loaded.'));
       },
     });
+  }
+
+  // ------------------------------------------------------------------
+  // status and renew
+  // ------------------------------------------------------------------
+
+  protected daysLeftText(item: MyCertificateItem): string {
+    if (item.daysLeft === null) return 'No expiry';
+    if (item.expired) return '0 days';
+    if (item.daysLeft === 0) return 'Today';
+    return this.days(item.daysLeft);
+  }
+
+  protected statusText(item: MyCertificateItem): string {
+    switch (item.status) {
+      case 'EXPIRING_SOON':
+        return 'Expiring soon';
+      case 'EXPIRED':
+        return 'Expired';
+      case 'OVERDUE':
+        return `Expired - overdue ${this.days(item.overdueDays)}`;
+      default:
+        return 'Active';
+    }
+  }
+
+  protected statusClass(item: MyCertificateItem): string {
+    switch (item.status) {
+      case 'EXPIRING_SOON':
+        return 'bg-amber-100 text-amber-800';
+      case 'EXPIRED':
+      case 'OVERDUE':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-green-100 text-green-800';
+    }
+  }
+
+  protected renewLabel(item: MyCertificateItem): string {
+    if (this.renewingId() === item.id) return 'Opening…';
+    if (item.renewalInProgress) return 'Continue';
+    return item.paymentRequired ? 'Pay & Renew' : 'Renew';
+  }
+
+  /**
+   * Paid course: opens the payment page (the server restarts the course once paid).
+   * Free course: asks first, restarts the course and opens it.
+   */
+  protected renew(item: MyCertificateItem): void {
+    if (!item.expired || this.renewingId() !== null) return;
+    if (item.paymentRequired) {
+      this.checkout.start(item.courseId);
+      void this.router.navigate(['/admin-dashboard', 'courses', item.courseId, 'payment']);
+      return;
+    }
+    if (
+      !item.renewalInProgress &&
+      !window.confirm(`Renew "${item.courseName}"? The course starts again from the beginning, including its quizzes.`)
+    ) {
+      return;
+    }
+    this.renewingId.set(item.id);
+    this.renewError.set(null);
+    this.api
+      .renew(item.id)
+      .pipe(switchMap(() => this.courses.getCourseById(item.courseId)))
+      .subscribe({
+        next: (course) => {
+          try {
+            // the course page reads the course from here (same hand-over as "Start course")
+            sessionStorage.setItem(`course-preview:${course.id}`, JSON.stringify(course));
+          } catch {
+            // storage unavailable: the page still opens
+          }
+          void this.router.navigate(['/admin-dashboard', 'courses', course.id, 'preview']);
+        },
+        error: (error) => {
+          this.renewingId.set(null);
+          this.renewError.set(this.messageOf(error, 'The course could not be restarted.'));
+        },
+      });
+  }
+
+  private days(count: number): string {
+    return count === 1 ? '1 day' : `${count} days`;
   }
 
   // ------------------------------------------------------------------
